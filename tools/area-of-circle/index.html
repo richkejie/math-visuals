@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Area of a Circle</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../../index.html">← All tools</a>
+    <h1>Formula for the area of a circle</h1>
+
+    <section class="controls">
+      <div class="slices">
+        <label for="slices">Slices per half</label>
+        <input id="slices" type="range" min="2" max="100" step="1" value="6">
+        <output id="slices-value" for="slices">6</output>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="play" class="primary">Play</button>
+        <button type="button" id="reset" class="ghost">Reset</button>
+      </div>
+    </section>
+
+    <ol class="stages" id="stages" aria-label="Steps">
+      <li><button type="button" data-stage="0">1. Circle</button></li>
+      <li><button type="button" data-stage="1">2. Halves</button></li>
+      <li><button type="button" data-stage="2">3. Slices</button></li>
+      <li><button type="button" data-stage="3">4. Fan out</button></li>
+      <li><button type="button" data-stage="4">5. Rectangle</button></li>
+    </ol>
+
+    <div class="stage">
+      <svg id="svg" viewBox="0 0 640 400" role="img" aria-label="A circle cut into slices and rearranged">
+        <g id="sectors"></g>
+
+        <!-- Step 1: the radius -->
+        <g class="label-group" id="radius-label">
+          <line class="dim-line" x1="320" y1="200" x2="430" y2="200"/>
+          <circle class="centre" cx="320" cy="200" r="3.5"/>
+          <text class="dim-text" x="375" y="190">r</text>
+        </g>
+
+        <!-- Step 5: length and width of the near-rectangle (positions set in script.js) -->
+        <g class="label-group" id="rect-labels">
+          <line class="dim-line" id="len-line"/>
+          <line class="dim-tick" id="len-tick-a"/>
+          <line class="dim-tick" id="len-tick-b"/>
+          <text class="dim-text upper" id="len-text">πr</text>
+          <line class="dim-line" id="wid-line"/>
+          <line class="dim-tick" id="wid-tick-a"/>
+          <line class="dim-tick" id="wid-tick-b"/>
+          <text class="dim-text lower" id="wid-text">r</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="caption" aria-live="polite">
+      <p id="caption-text"></p>
+      <p class="formula" id="formula">Area ≈ <span class="upper">πr</span> × <span class="lower">r</span> = <strong>πr²</strong></p>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

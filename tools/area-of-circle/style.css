@@ -1,0 +1,150 @@
+:root {
+  --upper: var(--accent);
+  --lower: #e8590c;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root { --lower: #ff922b; }
+}
+
+.back {
+  display: inline-block;
+  margin-bottom: 16px;
+  text-decoration: none;
+  font-size: .95rem;
+}
+
+h1 { margin-bottom: 24px; }
+
+/* ---------- Controls ---------- */
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 28px;
+  margin-bottom: 16px;
+}
+
+.slices {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.slices label { color: var(--muted); font-size: .95rem; }
+#slices { width: 220px; accent-color: var(--accent); }
+#slices-value {
+  min-width: 2.5ch;
+  font: 600 1.25rem ui-monospace, "SF Mono", Menlo, monospace;
+  text-align: right;
+}
+
+.actions { display: flex; gap: 10px; }
+
+.primary {
+  height: 44px;
+  padding: 0 22px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-weight: 700;
+}
+.primary:disabled { opacity: .45; cursor: default; }
+
+.ghost {
+  height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: transparent;
+}
+.ghost:hover { border-color: var(--accent); }
+
+/* ---------- Step chips ---------- */
+
+.stages {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  list-style: none;
+  padding: 0;
+  margin: 0 0 14px;
+}
+.stages button {
+  height: 34px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--surface);
+  font-size: .9rem;
+}
+.stages button:hover { border-color: var(--accent); }
+.stages button[aria-current="step"] {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+  font-weight: 600;
+}
+
+/* ---------- Drawing ---------- */
+
+.stage {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+}
+
+#svg { display: block; width: 100%; height: auto; }
+
+.sector {
+  stroke: var(--surface);
+  stroke-width: var(--edge, 1.5); /* set in script.js from the slice count */
+  stroke-linejoin: round;
+  stroke-opacity: 0;
+  fill: var(--upper);
+  transition: fill .4s, stroke-opacity .4s;
+}
+/* From step 2 the halves get their own colours; from step 3 the slice edges show. */
+#svg.split .sector.lower { fill: var(--lower); }
+#svg.sliced .sector { stroke-opacity: 1; }
+
+.label-group { opacity: 0; transition: opacity .4s; pointer-events: none; }
+.label-group.show { opacity: 1; }
+
+.dim-line, .dim-tick {
+  stroke: var(--text);
+  stroke-width: 1.5;
+}
+.centre { fill: var(--text); }
+
+.dim-text {
+  fill: var(--text);
+  font: italic 600 20px "Times New Roman", Georgia, serif;
+  text-anchor: middle;
+}
+.dim-text.upper { fill: var(--upper); }
+.dim-text.lower { fill: var(--lower); }
+
+/* ---------- Caption ---------- */
+
+.caption {
+  margin-top: 16px;
+  min-height: 5.5em;
+}
+.caption p { margin: 0 0 8px; font-size: 1.05rem; }
+
+.caption .formula {
+  font: 600 clamp(1.3rem, 3.5vw, 1.8rem) "Times New Roman", Georgia, serif;
+  opacity: 0;
+  transition: opacity .4s;
+}
+.formula.show { opacity: 1; }
+.formula .upper { color: var(--upper); font-style: italic; }
+.formula .lower { color: var(--lower); font-style: italic; }
+.formula strong { font-style: italic; }
+
+@media (max-width: 640px) {
+  #slices { width: 150px; }
+}
