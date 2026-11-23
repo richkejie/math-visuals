@@ -47,6 +47,15 @@
       <div class="chart" id="chart">
         <div id="cols"></div>
         <div class="decimal-line"></div>
+        <svg class="arcs" aria-hidden="true">
+          <defs>
+            <marker id="arrowhead" viewBox="0 0 10 10" refX="7" refY="5"
+                    markerWidth="4" markerHeight="4" orient="auto">
+              <path class="arrowhead" d="M0 0 L10 5 L0 10 z"/>
+            </marker>
+          </defs>
+          <g id="arcs"></g>
+        </svg>
         <div class="start" id="start"></div>
         <div class="row" id="row"></div>
         <div class="decimal-dot"></div>

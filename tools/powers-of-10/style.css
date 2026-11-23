@@ -184,7 +184,7 @@ h1 { margin-bottom: 24px; }
 
 .stage {
   position: relative;
-  height: 236px;
+  height: 262px;
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -241,7 +241,7 @@ h1 { margin-bottom: 24px; }
 
 .digit {
   position: absolute;
-  top: 82px;
+  top: 108px;
   width: var(--col-w);
   text-align: center;
   font: 600 56px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -264,7 +264,7 @@ h1 { margin-bottom: 24px; }
 
 .start-box {
   position: absolute;
-  top: 156px;
+  top: 182px;
   height: 44px;
   border: 1.5px dashed var(--muted);
   border-radius: 8px;
@@ -273,7 +273,7 @@ h1 { margin-bottom: 24px; }
 
 .ghost-digit {
   position: absolute;
-  top: 164px;
+  top: 190px;
   width: var(--col-w);
   text-align: center;
   font: 600 28px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -283,7 +283,7 @@ h1 { margin-bottom: 24px; }
 .ghost-dot {
   position: absolute;
   left: 0;
-  top: 186px;
+  top: 212px;
   width: 7px;
   height: 7px;
   border-radius: 50%;
@@ -293,7 +293,7 @@ h1 { margin-bottom: 24px; }
 
 .start-caption {
   position: absolute;
-  top: 204px;
+  top: 230px;
   text-align: center;
   font-size: 11px;
   font-weight: 600;
@@ -305,7 +305,7 @@ h1 { margin-bottom: 24px; }
 .decimal-dot {
   position: absolute;
   left: 0;
-  top: 128px;
+  top: 154px;
   width: 14px;
   height: 14px;
   border-radius: 50%;
@@ -315,6 +315,37 @@ h1 { margin-bottom: 24px; }
 
 @media (max-width: 640px) {
   .col-label { font-size: 9.5px; }
-  .digit { font-size: 46px; top: 86px; }
-  .decimal-dot { top: 124px; width: 12px; height: 12px; }
+  .digit { font-size: 46px; top: 112px; }
+  .decimal-dot { top: 150px; width: 12px; height: 12px; }
 }
+
+/* ---------- Jump arrows ---------- */
+
+/* One SVG layer anchored at the decimal point; arc coordinates are in px from there. */
+.arcs {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.arc {
+  fill: none;
+  stroke: var(--accent);
+  stroke-width: 2.5;
+  stroke-linecap: round;
+}
+
+.arrowhead { fill: var(--accent); }
+
+.arc-label {
+  font: 700 12px system-ui, -apple-system, "Segoe UI", sans-serif;
+  fill: var(--accent);
+  text-anchor: middle;
+  opacity: 0;
+  transition: opacity .3s;
+}
+.arc-label.show { opacity: 1; }

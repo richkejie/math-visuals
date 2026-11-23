@@ -39,12 +39,14 @@ const chart = $('chart');
 const cols = $('cols');
 const row = $('row');
 const startLayer = $('start');
+const arcsLayer = $('arcs');
 
 const state = {
   op: 'mul',
   power: 3,
   number: null,   // { digits: [{d, p}], text }
   range: [0, 0],  // [lowest place, highest place] that must be visible
+  arcs: [],       // jump arrows drawn so far: { from, to, label }
   timers: [],
 };
 
@@ -159,6 +161,8 @@ function renderStart() {
   row.replaceChildren();
   startLayer.replaceChildren();
   startLayer.classList.remove('show');
+  arcsLayer.replaceChildren();
+  state.arcs = [];
   eqBtn.disabled = !state.number;
   updateEquation();
   if (!state.number) return;
@@ -191,9 +195,15 @@ function play() {
   // Current place value of a digit element, given how far the row has shifted.
   const placeOf = (el, shift) => Number(el.dataset.p) + shift;
 
+  const label = `${state.op === 'mul' ? '×' : '÷'}10`;
+
   const step = (i) => {
     const shift = dirSign * i;
     row.style.transform = `translateX(calc(var(--col-w) * ${-shift}))`;
+    // Arrow follows the digit that started in the ones place, one hop per step.
+    const arc = { from: shift - dirSign, to: shift, label };
+    state.arcs.push(arc);
+    drawArc(arc, true);
 
     later(STEP_MS, () => {
       // Fill any empty place between the digits and the decimal point with a zero.
@@ -234,6 +244,57 @@ function finish(k) {
     updateEquation(toText(all));
     eqBtn.disabled = false;
   });
+}
+
+// ---------- Jump arrows ----------
+
+const SVG_NS = 'http://www.w3.org/2000/svg';
+const ARC_BASE_Y = 102;  // just above the digits
+const ARC_TOP_Y = 70;    // control-point height; the curve peaks a bit below this
+const ARC_LABEL_Y = 72;
+const ARC_GAP = 7;       // keeps chained arrows from touching at column centres
+
+// Curved arrow from the centre of column `from` to the centre of column `to`.
+function drawArc({ from, to, label }, animate) {
+  const W = colWidth();
+  const centre = (p) => -(p + 0.5) * W;
+  const dir = Math.sign(centre(to) - centre(from));
+  const x1 = centre(from) + dir * ARC_GAP;
+  const x2 = centre(to) - dir * ARC_GAP;
+
+  const path = document.createElementNS(SVG_NS, 'path');
+  path.setAttribute('class', 'arc');
+  path.setAttribute('d', `M ${x1} ${ARC_BASE_Y} C ${x1} ${ARC_TOP_Y}, ${x2} ${ARC_TOP_Y}, ${x2} ${ARC_BASE_Y}`);
+
+  const text = document.createElementNS(SVG_NS, 'text');
+  text.setAttribute('class', 'arc-label');
+  text.setAttribute('x', (x1 + x2) / 2);
+  text.setAttribute('y', ARC_LABEL_Y);
+  text.textContent = label;
+
+  arcsLayer.append(path, text);
+
+  if (!animate) {
+    path.setAttribute('marker-end', 'url(#arrowhead)');
+    text.classList.add('show');
+    return;
+  }
+
+  // Draw the line in step with the digits, then add the arrowhead.
+  const len = path.getTotalLength();
+  path.style.strokeDasharray = len;
+  path.style.strokeDashoffset = len;
+  void path.getBoundingClientRect();
+  path.style.transition = `stroke-dashoffset ${STEP_MS}ms cubic-bezier(.65, 0, .35, 1)`;
+  path.style.strokeDashoffset = 0;
+  text.classList.add('show');
+  later(STEP_MS * 0.85, () => path.setAttribute('marker-end', 'url(#arrowhead)'));
+}
+
+// Column width can change at the phone breakpoint, so rebuild arrows on resize.
+function redrawArcs() {
+  arcsLayer.replaceChildren();
+  state.arcs.forEach((arc) => drawArc(arc, false));
 }
 
 // Faint copy of the starting number, in a dashed box, so you can see where it began.
@@ -295,7 +356,10 @@ powDown.addEventListener('click', () => { setPower(state.power - 1); renderStart
 
 eqBtn.addEventListener('click', play);
 resetBtn.addEventListener('click', renderStart);
-window.addEventListener('resize', () => fit(...state.range));
+window.addEventListener('resize', () => {
+  fit(...state.range);
+  redrawArcs();
+});
 
 buildColumns();
 setPower(state.power);
