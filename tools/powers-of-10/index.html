@@ -12,6 +12,14 @@
     <a class="back" href="../../index.html">← All tools</a>
     <h1>Multiplying and dividing by powers of 10</h1>
 
+    <div class="mode">
+      <span class="mode-label" id="mode-label">Move the</span>
+      <div class="seg" id="mode" role="group" aria-labelledby="mode-label">
+        <button type="button" data-mode="digits" aria-pressed="true">Digits</button>
+        <button type="button" data-mode="decimal" aria-pressed="false">Decimal point</button>
+      </div>
+    </div>
+
     <section class="controls">
       <div class="expr">
         <input id="num" type="text" inputmode="decimal" autocomplete="off" value="3.2" maxlength="13"
@@ -45,12 +53,15 @@
 
     <div class="stage" id="stage">
       <div class="chart" id="chart">
-        <div id="cols"></div>
-        <div class="decimal-line"></div>
+        <!-- Place-value columns and the decimal point. The columns are hidden in "decimal point" mode. -->
+        <div class="grid">
+          <div id="cols"></div>
+          <div class="decimal-line"></div>
+          <div class="decimal-dot" id="decimal-dot"></div>
+        </div>
         <svg class="arcs" aria-hidden="true"><g id="arcs"></g></svg>
         <div class="start" id="start"></div>
         <div class="row" id="row"></div>
-        <div class="decimal-dot"></div>
       </div>
     </div>
   </main>

@@ -31,6 +31,17 @@
 
 h1 { margin-bottom: 24px; }
 
+/* ---------- Mode toggle ---------- */
+
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.mode-label { color: var(--muted); font-size: .95rem; }
+#mode button { font-size: .95rem; }
+
 /* ---------- Controls ---------- */
 
 .controls {
@@ -238,6 +249,11 @@ h1 { margin-bottom: 24px; }
 }
 
 .row, .start { position: absolute; left: 0; top: 0; }
+.grid { position: absolute; inset: 0; }
+
+/* Decimal mode: no place-value columns, just the digits and the hopping decimal point. */
+.decimal-mode #cols,
+.decimal-mode .decimal-line { display: none; }
 
 .digit {
   position: absolute;
@@ -349,3 +365,26 @@ h1 { margin-bottom: 24px; }
   transition: opacity .3s;
 }
 .arc-label.show { opacity: 1; }
+
+/* Decimal mode: where the decimal point started. */
+.start-line {
+  position: absolute;
+  left: -1px;
+  top: 80px;
+  height: 120px;
+  border-left: 2px dashed var(--muted);
+  opacity: .5;
+}
+.start-dot {
+  position: absolute;
+  left: 0;
+  top: 154px;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--muted);
+  border-radius: 50%;
+  background: var(--surface);
+  transform: translate(-50%, -50%);
+  opacity: .35;
+}
+.start-caption-decimal { left: -40px; width: 80px; top: 60px; }

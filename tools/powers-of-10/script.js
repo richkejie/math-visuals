@@ -1,7 +1,11 @@
 // Multiplying and dividing by powers of 10.
-// The decimal point is fixed at x = 0 (the boundary between ones and tenths).
-// A digit in place p (value 10^p) sits in the column spanning
-// [-(p+1)·W, -p·W], so multiplying by 10^k slides every digit k columns left.
+// The decimal point starts at x = 0 (the boundary between ones and tenths).
+// A digit in place p (value 10^p) sits in the column spanning [-(p+1)·W, -p·W].
+// Two modes show the same thing:
+//   digits:  the place-value grid stays put and the digits slide k columns left (× 10^k);
+//   decimal: the digits stay put and the decimal point hops k places right, in arcs below the
+//            number (the place-value grid is hidden in this mode).
+// Either way a digit's place value after `shift` steps is (its starting place + shift).
 // Numbers are kept as strings of digits to avoid floating-point error.
 
 const MIN_POWER = 1;   // 10
@@ -27,6 +31,7 @@ const VALID = /^(\d{1,6}(\.\d{0,6})?|\.\d{1,6})$/;
 const $ = (id) => document.getElementById(id);
 const numInput = $('num');
 const opSeg = $('op');
+const modeSeg = $('mode');
 const powValue = $('pow-value');
 const powUp = $('pow-up');
 const powDown = $('pow-down');
@@ -36,18 +41,22 @@ const errorEl = $('error');
 const equationEl = $('equation');
 const stage = $('stage');
 const chart = $('chart');
+const decimalDot = $('decimal-dot');
 const cols = $('cols');
 const row = $('row');
 const startLayer = $('start');
 const arcsLayer = $('arcs');
 
 const state = {
+  mode: 'digits', // 'digits' or 'decimal': which part moves
   op: 'mul',
   power: 3,
   number: null,   // { digits: [{d, p}], text }
   range: [0, 0],  // [lowest place, highest place] that must be visible
-  arrow: null,    // jump arrow: { from, to, label } in place values
+  arrow: null,    // jump arrow: { from, to, label, kind } — see renderArrow
   raf: 0,         // animation frame for the growing arrow
+  dotRaf: 0,      // animation frame for the hopping decimal point
+  dotAt: 0,       // where the decimal point is, in columns right of its start
   timers: [],
 };
 
@@ -159,6 +168,10 @@ function renderStart() {
   clearTimers();
   row.style.transition = 'none';
   row.style.transform = 'none';
+  cancelAnimationFrame(state.dotRaf);
+  decimalDot.style.transform = '';
+  state.dotAt = 0;
+  chart.classList.toggle('decimal-mode', state.mode === 'decimal');
   row.replaceChildren();
   startLayer.replaceChildren();
   startLayer.classList.remove('show');
@@ -186,26 +199,43 @@ function play() {
   const startPs = start.map((x) => x.p);
   const endPs = startPs.map((p) => p + k);
 
-  // Keep the start position, the end position, the ones place and the start label in view.
-  fit(Math.min(0, ...startPs, ...endPs), Math.max(0, ...startPs, ...endPs));
-  showStart(start);
+  const moveDecimal = state.mode === 'decimal';
+  const sym = state.op === 'mul' ? '×' : '÷';
+
+  if (moveDecimal) {
+    // Digits stay in their starting columns; the decimal point ends up k columns to the right
+    // (left for ÷), which is screen column -k. Keep the digits, the zeros and both decimal
+    // positions in view.
+    fit(Math.min(0, ...startPs, -k - 1), Math.max(0, ...startPs, -k));
+    showDecimalStart();
+    // One arrow from where the decimal point started to where it is now.
+    state.arrow = { from: 0, to: 0, label: '', kind: 'boundary' };
+  } else {
+    // Keep the start position, the end position, the ones place and the start label in view.
+    fit(Math.min(0, ...startPs, ...endPs), Math.max(0, ...startPs, ...endPs));
+    showStart(start);
+    // One arrow from where the first (leftmost) digit started to where it is now.
+    const lead = Math.max(...startPs);
+    state.arrow = { from: lead, to: lead, label: '', kind: 'column' };
+  }
 
   eqBtn.disabled = true;
   row.style.transition = `transform ${STEP_MS}ms cubic-bezier(.65, 0, .35, 1)`;
 
-
   // Current place value of a digit element, given how far the row has shifted.
   const placeOf = (el, shift) => Number(el.dataset.p) + shift;
 
-  // One arrow from where the first (leftmost) digit started to where it is now.
-  const sym = state.op === 'mul' ? '×' : '÷';
-  const lead = Math.max(...startPs);
-  state.arrow = { from: lead, to: lead, label: '' };
-
   const step = (i) => {
     const shift = dirSign * i;
-    row.style.transform = `translateX(calc(var(--col-w) * ${-shift}))`;
-    growArrow(lead + shift, STEP_MS);
+    if (moveDecimal) {
+      // The decimal point hops one place: right for ×, left for ÷.
+      hopDot(shift - dirSign, shift, STEP_MS);
+      growArrow(shift, STEP_MS);
+    } else {
+      // The digits slide one place: left for ×, right for ÷.
+      row.style.transform = `translateX(calc(var(--col-w) * ${-shift}))`;
+      growArrow(state.arrow.from + shift, STEP_MS);
+    }
     // Halfway through the move, the label catches up: ×10, ×100, ×1,000, …
     later(STEP_MS / 2, () => {
       state.arrow.label = `${sym}${withCommas(String(10 ** i))}`;
@@ -214,7 +244,8 @@ function play() {
 
     later(STEP_MS, () => {
       // Fill any empty place between the digits and the decimal point with a zero.
-      // The zero joins the moving row so it travels with the number on later steps.
+      // The zero joins the digit row so it travels with the number on later steps
+      // (in decimal mode the row doesn't move, so it simply stays put).
       const ps = [...row.children].map((el) => placeOf(el, shift));
       const minP = Math.min(...ps);
       const maxP = Math.max(...ps);
@@ -256,9 +287,11 @@ function finish(k) {
 // ---------- Jump arrow ----------
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
-const ARC_BASE_Y = 102;  // just above the digits
-const ARC_TOP_Y = 70;    // control-point height; the curve peaks a bit below this
-const ARC_LABEL_Y = 72;
+// Arrow heights: `base` is where the ends sit, `ctrl` is the control-point height (the curve
+// turns about three-quarters of the way there), `label` is the label's baseline.
+const ARC_ABOVE = { base: 102, ctrl: 70, label: 72 };   // digits mode: arches over the digits
+const ARC_BELOW = { base: 200, ctrl: 232, label: 246 }; // decimal mode: dips under the number
+const HOP_DEPTH = 30;    // how far below its resting spot the decimal point dips mid-hop
 const ARC_GAP = 7;       // space between the arrow ends and the column centres
 const ARC_PULL = 0.2;    // how far in from each end the curve's control points sit (share of length)
 const HEAD_LEN = 11;     // arrowhead length, px
@@ -267,17 +300,19 @@ const HEAD_HALF = 6;     // half the arrowhead's width, px
 // Same shape as the slide's cubic-bezier(.65, 0, .35, 1), so the arrow keeps pace with the digits.
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
-// Draw state.arrow: a curve from the centre of column `from` to column `to` (which may be
-// fractional while it grows), labelled with the total operation so far.
+// Draw state.arrow, labelled with the total operation so far. `to` may be fractional while it grows.
+//   kind 'column':   from the centre of column `from` to the centre of column `to` (a digit's path);
+//   kind 'boundary': from x = from·W to x = to·W (the decimal point's path; it starts at x = 0).
 function renderArrow() {
   arcsLayer.replaceChildren();
   const a = state.arrow;
   if (!a) return;
   const W = colWidth();
-  const centre = (p) => -(p + 0.5) * W;
-  const dir = Math.sign(centre(a.to) - centre(a.from));
-  const x1 = centre(a.from) + dir * ARC_GAP;
-  const x2 = centre(a.to) - dir * ARC_GAP;
+  const { base: ARC_BASE_Y, ctrl: ARC_TOP_Y, label: ARC_LABEL_Y } = a.kind === 'boundary' ? ARC_BELOW : ARC_ABOVE;
+  const xOf = a.kind === 'boundary' ? (v) => v * W : (p) => -(p + 0.5) * W;
+  const dir = Math.sign(xOf(a.to) - xOf(a.from));
+  const x1 = xOf(a.from) + dir * ARC_GAP;
+  const x2 = xOf(a.to) - dir * ARC_GAP;
   if (dir === 0 || (x2 - x1) * dir <= HEAD_LEN) return; // too short to draw yet
 
   // Control points sit inward from the ends, so a long arrow is a gentle arch that lands
@@ -314,7 +349,7 @@ function renderArrow() {
   }
 }
 
-// Stretch the arrow tip to column `target` over `ms`, in time with the digits.
+// Stretch the arrow tip to `target` over `ms`, in time with whatever is moving.
 function growArrow(target, ms) {
   cancelAnimationFrame(state.raf);
   const from = state.arrow.to;
@@ -361,6 +396,37 @@ function showStart(digits) {
   startLayer.classList.add('show');
 }
 
+// Decimal mode: move the decimal point from boundary `from` to `to` (in columns, + is right)
+// along a downward arc, so it visibly jumps one place at a time below the digits.
+function hopDot(from, to, ms) {
+  cancelAnimationFrame(state.dotRaf);
+  state.dotAt = to;
+  const W = colWidth();
+  const t0 = performance.now();
+  const frame = (now) => {
+    const t = Math.min(1, (now - t0) / ms);
+    const e = ease(t);
+    const x = (from + (to - from) * e) * W;
+    const y = HOP_DEPTH * 4 * e * (1 - e); // 0 at both ends, deepest halfway
+    decimalDot.style.transform = `translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+    if (t < 1) state.dotRaf = requestAnimationFrame(frame);
+  };
+  state.dotRaf = requestAnimationFrame(frame);
+}
+
+// Decimal mode: a faint dashed line and hollow dot where the decimal point started.
+function showDecimalStart() {
+  const line = document.createElement('div');
+  line.className = 'start-line';
+  const dot = document.createElement('div');
+  dot.className = 'start-dot';
+  const caption = document.createElement('div');
+  caption.className = 'start-caption start-caption-decimal';
+  caption.textContent = 'start';
+  startLayer.append(line, dot, caption);
+  startLayer.classList.add('show');
+}
+
 // ---------- Events ----------
 
 function readInput() {
@@ -382,6 +448,14 @@ opSeg.addEventListener('click', (e) => {
   renderStart();
 });
 
+modeSeg.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  state.mode = btn.dataset.mode;
+  modeSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  renderStart();
+});
+
 powUp.addEventListener('click', () => { setPower(state.power + 1); renderStart(); });
 powDown.addEventListener('click', () => { setPower(state.power - 1); renderStart(); });
 
@@ -390,6 +464,9 @@ resetBtn.addEventListener('click', renderStart);
 window.addEventListener('resize', () => {
   fit(...state.range);
   renderArrow();
+  if (state.dotAt) {
+    decimalDot.style.transform = `translate(calc(-50% + ${state.dotAt * colWidth()}px), -50%)`;
+  }
 });
 
 buildColumns();
