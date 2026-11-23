@@ -48,7 +48,7 @@ const startLayer = $('start');
 const arcsLayer = $('arcs');
 
 const state = {
-  mode: 'digits', // 'digits' or 'decimal': which part moves
+  mode: 'decimal', // default; 'digits' or 'decimal': which part moves
   op: 'mul',
   power: 3,
   number: null,   // { digits: [{d, p}], text }
