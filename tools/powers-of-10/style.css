@@ -29,6 +29,8 @@
   font-size: .95rem;
 }
 
+h1 { margin-bottom: 24px; }
+
 /* ---------- Controls ---------- */
 
 .controls {
@@ -130,7 +132,7 @@
 
 .stage {
   position: relative;
-  height: 250px;
+  height: 236px;
   overflow: hidden;
   background: var(--surface);
   border: 1px solid var(--border);
@@ -183,7 +185,7 @@
   opacity: .3;
 }
 
-.row, .fixed { position: absolute; left: 0; top: 0; }
+.row, .start { position: absolute; left: 0; top: 0; }
 
 .digit {
   position: absolute;
@@ -194,9 +196,59 @@
   transition: opacity .5s ease;
 }
 
-.digit.placeholder { color: var(--placeholder); opacity: 0; }
-.digit.placeholder.show { opacity: 1; }
+.digit.placeholder {
+  color: var(--placeholder);
+  animation: pop .18s ease-out;
+}
+@keyframes pop {
+  from { opacity: 0; transform: scale(.6); }
+  to { opacity: 1; transform: scale(1); }
+}
 .digit.fade { opacity: 0; }
+
+/* Where the number started: a faint copy in a dashed box under the moving digits. */
+.start { opacity: 0; transition: opacity .3s; }
+.start.show { opacity: 1; }
+
+.start-box {
+  position: absolute;
+  top: 156px;
+  height: 44px;
+  border: 1.5px dashed var(--muted);
+  border-radius: 8px;
+  opacity: .6;
+}
+
+.ghost-digit {
+  position: absolute;
+  top: 164px;
+  width: var(--col-w);
+  text-align: center;
+  font: 600 28px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color: var(--muted);
+}
+
+.ghost-dot {
+  position: absolute;
+  left: 0;
+  top: 186px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--muted);
+  transform: translate(-50%, -50%);
+}
+
+.start-caption {
+  position: absolute;
+  top: 204px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: .06em;
+  color: var(--muted);
+}
 
 .decimal-dot {
   position: absolute;
@@ -208,20 +260,6 @@
   background: var(--accent);
   transform: translate(-50%, -50%);
 }
-
-.shift-note {
-  position: absolute;
-  left: 16px;
-  right: 16px;
-  bottom: 10px;
-  margin: 0;
-  text-align: center;
-  color: var(--muted);
-  font-size: .95rem;
-  opacity: 0;
-  transition: opacity .4s;
-}
-.shift-note.show { opacity: 1; }
 
 @media (max-width: 640px) {
   .col-label { font-size: 9.5px; }

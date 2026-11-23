@@ -7,7 +7,8 @@
 const MAX_POWER = 6;
 const P_MAX = 11;   // hundred billions  (6 digits × 10^6)
 const P_MIN = -12;  // trillionths       (6 decimals ÷ 10^6)
-const SLIDE_MS = 1200;
+const STEP_MS = 550;   // one place-value move (× or ÷ 10)
+const PAUSE_MS = 250;  // brief pause between steps
 
 const PLACE_NAMES = new Map([
   [11, ['hundred', 'billions']], [10, ['ten', 'billions']], [9, ['', 'billions']],
@@ -34,8 +35,7 @@ const stage = $('stage');
 const chart = $('chart');
 const cols = $('cols');
 const row = $('row');
-const fixed = $('fixed');
-const note = $('note');
+const startLayer = $('start');
 
 const state = {
   op: 'mul',
@@ -158,8 +158,8 @@ function renderStart() {
   row.style.transition = 'none';
   row.style.transform = 'none';
   row.replaceChildren();
-  fixed.replaceChildren();
-  note.classList.remove('show');
+  startLayer.replaceChildren();
+  startLayer.classList.remove('show');
   eqBtn.disabled = !state.number;
   updateEquation();
   if (!state.number) return;
@@ -175,62 +175,99 @@ function play() {
   void row.offsetWidth; // flush styles so the transition starts from the reset position
 
   const n = state.power;
-  const k = state.op === 'mul' ? n : -n;
+  const dirSign = state.op === 'mul' ? 1 : -1; // +1: digits move to higher places (left)
+  const k = dirSign * n;
   const start = state.number.digits;
-  const end = start.map(({ d, p }) => ({ d, p: p + k }));
   const startPs = start.map((x) => x.p);
-  const endPs = end.map((x) => x.p);
+  const endPs = startPs.map((p) => p + k);
 
-  // Keep both the start and end positions (and the ones place) in view.
+  // Keep the start position, the end position, the ones place and the start label in view.
   fit(Math.min(0, ...startPs, ...endPs), Math.max(0, ...startPs, ...endPs));
+  showStart(start);
 
   eqBtn.disabled = true;
-  row.style.transition = `transform ${SLIDE_MS}ms cubic-bezier(.65, 0, .35, 1)`;
-  row.style.transform = `translateX(calc(var(--col-w) * ${-k}))`;
+  row.style.transition = `transform ${STEP_MS}ms cubic-bezier(.65, 0, .35, 1)`;
 
-  const sym = state.op === 'mul' ? '×' : '÷';
-  const places = n === 1 ? 'place' : 'places';
-  const dir = state.op === 'mul' ? 'left' : 'right';
-  note.textContent = `${sym} ${withCommas(String(10 ** n))} → every digit moves ${n} ${places} ${dir}`;
-  note.classList.add('show');
 
-  later(SLIDE_MS + 100, () => {
-    // Fill the empty places between the digits and the decimal point with zeros.
-    const minP = Math.min(...endPs);
-    const maxP = Math.max(...endPs);
-    const holes = [];
-    if (minP > 0) for (let p = minP - 1; p >= 0; p--) holes.push(p);
-    if (maxP < 0) for (let p = 0; p > maxP; p--) holes.push(p);
+  // Current place value of a digit element, given how far the row has shifted.
+  const placeOf = (el, shift) => Number(el.dataset.p) + shift;
 
-    holes.forEach((p, i) => {
-      const el = digitEl('0', p, 'placeholder');
-      fixed.append(el);
-      later(i * 160 + 20, () => el.classList.add('show'));
+  const step = (i) => {
+    const shift = dirSign * i;
+    row.style.transform = `translateX(calc(var(--col-w) * ${-shift}))`;
+
+    later(STEP_MS, () => {
+      // Fill any empty place between the digits and the decimal point with a zero.
+      // The zero joins the moving row so it travels with the number on later steps.
+      const ps = [...row.children].map((el) => placeOf(el, shift));
+      const minP = Math.min(...ps);
+      const maxP = Math.max(...ps);
+      const holes = [];
+      if (minP > 0) for (let p = minP - 1; p >= 0; p--) holes.push(p);
+      if (maxP < 0) for (let p = 0; p > maxP; p--) holes.push(p);
+      holes.forEach((p) => row.append(digitEl('0', p - shift, 'placeholder')));
+
+      if (i < n) later(PAUSE_MS, () => step(i + 1));
+      else later(PAUSE_MS + 150, () => finish(k));
     });
+  };
 
-    const all = [...end, ...holes.map((p) => ({ d: '0', p }))];
+  later(300, () => step(1));
+}
 
-    later(holes.length * 160 + 600, () => {
-      // Fade out leading zeros (left of the first non-zero digit, above the ones place)
-      // and trailing zeros (right of the last non-zero digit, after the decimal point).
-      const nonZero = all.filter((x) => x.d !== '0').map((x) => x.p);
-      const top = nonZero.length ? Math.max(...nonZero) : 0;
-      const bottom = nonZero.length ? Math.min(...nonZero) : 0;
-      let faded = false;
-      [...row.children, ...fixed.children].forEach((el) => {
-        const p = Number(el.dataset.p) + (el.parentNode === row ? k : 0);
-        if (el.textContent === '0' && ((p > 0 && p > top) || (p < 0 && p < bottom))) {
-          el.classList.add('fade');
-          faded = true;
-        }
-      });
+function finish(k) {
+  const all = [...row.children].map((el) => ({ el, d: el.textContent, p: Number(el.dataset.p) + k }));
 
-      later(faded ? 600 : 0, () => {
-        updateEquation(toText(all));
-        eqBtn.disabled = false;
-      });
-    });
+  // Fade out leading zeros (left of the first non-zero digit, above the ones place)
+  // and trailing zeros (right of the last non-zero digit, after the decimal point).
+  const nonZero = all.filter((x) => x.d !== '0').map((x) => x.p);
+  const top = nonZero.length ? Math.max(...nonZero) : 0;
+  const bottom = nonZero.length ? Math.min(...nonZero) : 0;
+  let faded = false;
+  all.forEach(({ el, d, p }) => {
+    if (d === '0' && ((p > 0 && p > top) || (p < 0 && p < bottom))) {
+      el.classList.add('fade');
+      faded = true;
+    }
   });
+
+  later(faded ? 600 : 0, () => {
+    updateEquation(toText(all));
+    eqBtn.disabled = false;
+  });
+}
+
+// Faint copy of the starting number, in a dashed box, so you can see where it began.
+function showStart(digits) {
+  const ps = digits.map((x) => x.p);
+  const hi = Math.max(...ps);
+  const lo = Math.min(...ps);
+
+  const box = document.createElement('div');
+  box.className = 'start-box';
+  box.style.left = leftOf(hi);
+  box.style.width = `calc(var(--col-w) * ${hi - lo + 1})`;
+
+  const caption = document.createElement('div');
+  caption.className = 'start-caption';
+  caption.textContent = 'start';
+  caption.style.left = box.style.left;
+  caption.style.width = box.style.width;
+
+  startLayer.append(box, caption);
+  digits.forEach(({ d, p }) => {
+    const el = document.createElement('span');
+    el.className = 'ghost-digit';
+    el.textContent = d;
+    el.style.left = leftOf(p);
+    startLayer.append(el);
+  });
+  if (lo < 0) {
+    const dot = document.createElement('div');
+    dot.className = 'ghost-dot';
+    startLayer.append(dot);
+  }
+  startLayer.classList.add('show');
 }
 
 // ---------- Events ----------
