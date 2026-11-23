@@ -46,7 +46,8 @@ const state = {
   power: 3,
   number: null,   // { digits: [{d, p}], text }
   range: [0, 0],  // [lowest place, highest place] that must be visible
-  arcs: [],       // jump arrows drawn so far: { from, to, label }
+  arrow: null,    // jump arrow: { from, to, label } in place values
+  raf: 0,         // animation frame for the growing arrow
   timers: [],
 };
 
@@ -161,8 +162,9 @@ function renderStart() {
   row.replaceChildren();
   startLayer.replaceChildren();
   startLayer.classList.remove('show');
+  cancelAnimationFrame(state.raf);
+  state.arrow = null;
   arcsLayer.replaceChildren();
-  state.arcs = [];
   eqBtn.disabled = !state.number;
   updateEquation();
   if (!state.number) return;
@@ -195,15 +197,20 @@ function play() {
   // Current place value of a digit element, given how far the row has shifted.
   const placeOf = (el, shift) => Number(el.dataset.p) + shift;
 
-  const label = `${state.op === 'mul' ? '×' : '÷'}10`;
+  // One arrow from where the first (leftmost) digit started to where it is now.
+  const sym = state.op === 'mul' ? '×' : '÷';
+  const lead = Math.max(...startPs);
+  state.arrow = { from: lead, to: lead, label: '' };
 
   const step = (i) => {
     const shift = dirSign * i;
     row.style.transform = `translateX(calc(var(--col-w) * ${-shift}))`;
-    // Arrow follows the digit that started in the ones place, one hop per step.
-    const arc = { from: shift - dirSign, to: shift, label };
-    state.arcs.push(arc);
-    drawArc(arc, true);
+    growArrow(lead + shift, STEP_MS);
+    // Halfway through the move, the label catches up: ×10, ×100, ×1,000, …
+    later(STEP_MS / 2, () => {
+      state.arrow.label = `${sym}${withCommas(String(10 ** i))}`;
+      renderArrow();
+    });
 
     later(STEP_MS, () => {
       // Fill any empty place between the digits and the decimal point with a zero.
@@ -246,55 +253,58 @@ function finish(k) {
   });
 }
 
-// ---------- Jump arrows ----------
+// ---------- Jump arrow ----------
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
 const ARC_BASE_Y = 102;  // just above the digits
 const ARC_TOP_Y = 70;    // control-point height; the curve peaks a bit below this
 const ARC_LABEL_Y = 72;
-const ARC_GAP = 7;       // keeps chained arrows from touching at column centres
+const ARC_GAP = 7;       // space between the arrow ends and the column centres
 
-// Curved arrow from the centre of column `from` to the centre of column `to`.
-function drawArc({ from, to, label }, animate) {
+// Same shape as the slide's cubic-bezier(.65, 0, .35, 1), so the arrow keeps pace with the digits.
+const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+
+// Draw state.arrow: a curve from the centre of column `from` to column `to` (which may be
+// fractional while it grows), labelled with the total operation so far.
+function renderArrow() {
+  arcsLayer.replaceChildren();
+  const a = state.arrow;
+  if (!a) return;
   const W = colWidth();
   const centre = (p) => -(p + 0.5) * W;
-  const dir = Math.sign(centre(to) - centre(from));
-  const x1 = centre(from) + dir * ARC_GAP;
-  const x2 = centre(to) - dir * ARC_GAP;
+  const dir = Math.sign(centre(a.to) - centre(a.from));
+  const x1 = centre(a.from) + dir * ARC_GAP;
+  const x2 = centre(a.to) - dir * ARC_GAP;
+  if (dir === 0 || (x2 - x1) * dir <= 0) return; // too short to draw yet
 
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('class', 'arc');
   path.setAttribute('d', `M ${x1} ${ARC_BASE_Y} C ${x1} ${ARC_TOP_Y}, ${x2} ${ARC_TOP_Y}, ${x2} ${ARC_BASE_Y}`);
+  path.setAttribute('marker-end', 'url(#arrowhead)');
+  arcsLayer.append(path);
 
-  const text = document.createElementNS(SVG_NS, 'text');
-  text.setAttribute('class', 'arc-label');
-  text.setAttribute('x', (x1 + x2) / 2);
-  text.setAttribute('y', ARC_LABEL_Y);
-  text.textContent = label;
-
-  arcsLayer.append(path, text);
-
-  if (!animate) {
-    path.setAttribute('marker-end', 'url(#arrowhead)');
-    text.classList.add('show');
-    return;
+  if (a.label) {
+    const text = document.createElementNS(SVG_NS, 'text');
+    text.setAttribute('class', 'arc-label show');
+    text.setAttribute('x', (x1 + x2) / 2);
+    text.setAttribute('y', ARC_LABEL_Y);
+    text.textContent = a.label;
+    arcsLayer.append(text);
   }
-
-  // Draw the line in step with the digits, then add the arrowhead.
-  const len = path.getTotalLength();
-  path.style.strokeDasharray = len;
-  path.style.strokeDashoffset = len;
-  void path.getBoundingClientRect();
-  path.style.transition = `stroke-dashoffset ${STEP_MS}ms cubic-bezier(.65, 0, .35, 1)`;
-  path.style.strokeDashoffset = 0;
-  text.classList.add('show');
-  later(STEP_MS * 0.85, () => path.setAttribute('marker-end', 'url(#arrowhead)'));
 }
 
-// Column width can change at the phone breakpoint, so rebuild arrows on resize.
-function redrawArcs() {
-  arcsLayer.replaceChildren();
-  state.arcs.forEach((arc) => drawArc(arc, false));
+// Stretch the arrow tip to column `target` over `ms`, in time with the digits.
+function growArrow(target, ms) {
+  cancelAnimationFrame(state.raf);
+  const from = state.arrow.to;
+  const t0 = performance.now();
+  const frame = (now) => {
+    const t = Math.min(1, (now - t0) / ms);
+    state.arrow.to = from + (target - from) * ease(t);
+    renderArrow();
+    if (t < 1) state.raf = requestAnimationFrame(frame);
+  };
+  state.raf = requestAnimationFrame(frame);
 }
 
 // Faint copy of the starting number, in a dashed box, so you can see where it began.
@@ -358,7 +368,7 @@ eqBtn.addEventListener('click', play);
 resetBtn.addEventListener('click', renderStart);
 window.addEventListener('resize', () => {
   fit(...state.range);
-  redrawArcs();
+  renderArrow();
 });
 
 buildColumns();
