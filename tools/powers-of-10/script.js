@@ -50,7 +50,7 @@ const arcsLayer = $('arcs');
 const state = {
   mode: 'decimal', // default; 'digits' or 'decimal': which part moves
   op: 'mul',
-  power: 3,
+  power: 1,       // 10^1 = 10 by default
   number: null,   // { digits: [{d, p}], text }
   range: [0, 0],  // [lowest place, highest place] that must be visible
   arrow: null,    // jump arrow: { from, to, label, kind } — see renderArrow
