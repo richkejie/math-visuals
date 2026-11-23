@@ -36,23 +36,20 @@ h1 { margin-bottom: 24px; }
 .controls {
   display: flex;
   flex-wrap: wrap;
-  align-items: flex-end;
+  align-items: center;
   gap: 16px 20px;
   margin-bottom: 12px;
 }
 
-.field { display: flex; flex-direction: column; gap: 6px; }
-
-.field label, .field .label {
-  font-size: .8rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: .04em;
-  color: var(--muted);
+/* number  [×/÷]  power of 10 — one row */
+.expr {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
 #num {
-  width: 15ch;
+  width: 13ch;
   height: 44px;
   padding: 0 12px;
   font: 600 1.25rem ui-monospace, "SF Mono", Menlo, monospace;
@@ -89,7 +86,62 @@ h1 { margin-bottom: 24px; }
 #op button { font-size: 1.3rem; }
 .seg button:hover { background: var(--accent-soft); }
 .seg button[aria-pressed="true"] { background: var(--accent); color: var(--accent-text); }
-.seg button small { font-weight: 500; opacity: .7; font-size: .75rem; }
+.seg.stacked { flex-direction: column; }
+
+/* Slide the operator stack so the selected one lines up with the other inputs.
+   Half of (button height + gap) moves the centre from between the two buttons onto one. */
+#op { transition: transform .25s ease; }
+#op[data-selected="mul"] { transform: translateY(19.5px); }
+#op[data-selected="div"] { transform: translateY(-19.5px); }
+
+/* Power-of-10 stepper: arrow above adds a zero, arrow below removes one. */
+.stepper {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+#pow-value {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 11ch;
+  height: 44px;
+  font: 600 1.25rem ui-monospace, "SF Mono", Menlo, monospace;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+.arrow {
+  width: 100%;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+}
+.arrow:hover:not(:disabled) { border-color: var(--accent); background: var(--accent-soft); }
+.arrow:disabled { opacity: .35; cursor: default; }
+.arrow svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+@media (max-width: 640px) {
+  .expr { gap: 8px; }
+  #num { width: 8.5ch; font-size: 1.05rem; }
+  #pow-value { width: 10ch; font-size: 1.05rem; }
+}
 
 .actions { display: flex; gap: 10px; }
 

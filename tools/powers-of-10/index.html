@@ -13,22 +13,24 @@
     <h1>Multiplying and dividing by powers of 10</h1>
 
     <section class="controls">
-      <div class="field">
-        <label for="num">Number</label>
-        <input id="num" type="text" inputmode="decimal" autocomplete="off" value="3.2" maxlength="13">
-      </div>
+      <div class="expr">
+        <input id="num" type="text" inputmode="decimal" autocomplete="off" value="3.2" maxlength="13"
+               aria-label="Starting number">
 
-      <div class="field">
-        <span class="label">Operation</span>
-        <div class="seg" id="op">
+        <div class="seg stacked" id="op" data-selected="mul" role="group" aria-label="Operation">
           <button type="button" data-op="mul" aria-pressed="true" aria-label="Multiply">×</button>
           <button type="button" data-op="div" aria-pressed="false" aria-label="Divide">÷</button>
         </div>
-      </div>
 
-      <div class="field">
-        <span class="label">By</span>
-        <div class="seg" id="pow"></div>
+        <div class="stepper" role="group" aria-label="Power of 10">
+          <button type="button" class="arrow" id="pow-up" aria-label="Add a zero">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 15l6-6 6 6"/></svg>
+          </button>
+          <output id="pow-value" aria-live="polite"></output>
+          <button type="button" class="arrow" id="pow-down" aria-label="Remove a zero">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+          </button>
+        </div>
       </div>
 
       <div class="actions">

@@ -4,7 +4,8 @@
 // [-(p+1)·W, -p·W], so multiplying by 10^k slides every digit k columns left.
 // Numbers are kept as strings of digits to avoid floating-point error.
 
-const MAX_POWER = 6;
+const MIN_POWER = 1;   // 10
+const MAX_POWER = 6;   // 1,000,000
 const P_MAX = 11;   // hundred billions  (6 digits × 10^6)
 const P_MIN = -12;  // trillionths       (6 decimals ÷ 10^6)
 const STEP_MS = 550;   // one place-value move (× or ÷ 10)
@@ -26,7 +27,9 @@ const VALID = /^(\d{1,6}(\.\d{0,6})?|\.\d{1,6})$/;
 const $ = (id) => document.getElementById(id);
 const numInput = $('num');
 const opSeg = $('op');
-const powSeg = $('pow');
+const powValue = $('pow-value');
+const powUp = $('pow-up');
+const powDown = $('pow-down');
 const eqBtn = $('eq');
 const resetBtn = $('reset');
 const errorEl = $('error');
@@ -127,15 +130,11 @@ function buildColumns() {
   }
 }
 
-function buildPowerButtons() {
-  for (let n = 1; n <= MAX_POWER; n++) {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.dataset.pow = n;
-    btn.setAttribute('aria-pressed', String(n === state.power));
-    btn.innerHTML = `${withCommas(String(10 ** n))}<small>10<sup>${n}</sup></small>`;
-    powSeg.append(btn);
-  }
+function setPower(n) {
+  state.power = Math.min(MAX_POWER, Math.max(MIN_POWER, n));
+  powValue.textContent = withCommas(String(10 ** state.power));
+  powUp.disabled = state.power >= MAX_POWER;
+  powDown.disabled = state.power <= MIN_POWER;
 }
 
 function updateEquation(result) {
@@ -286,22 +285,18 @@ opSeg.addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
   state.op = btn.dataset.op;
+  opSeg.dataset.selected = state.op;
   opSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
   renderStart();
 });
 
-powSeg.addEventListener('click', (e) => {
-  const btn = e.target.closest('button');
-  if (!btn) return;
-  state.power = Number(btn.dataset.pow);
-  powSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
-  renderStart();
-});
+powUp.addEventListener('click', () => { setPower(state.power + 1); renderStart(); });
+powDown.addEventListener('click', () => { setPower(state.power - 1); renderStart(); });
 
 eqBtn.addEventListener('click', play);
 resetBtn.addEventListener('click', renderStart);
 window.addEventListener('resize', () => fit(...state.range));
 
 buildColumns();
-buildPowerButtons();
+setPower(state.power);
 readInput();
