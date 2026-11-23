@@ -260,6 +260,9 @@ const ARC_BASE_Y = 102;  // just above the digits
 const ARC_TOP_Y = 70;    // control-point height; the curve peaks a bit below this
 const ARC_LABEL_Y = 72;
 const ARC_GAP = 7;       // space between the arrow ends and the column centres
+const ARC_PULL = 0.2;    // how far in from each end the curve's control points sit (share of length)
+const HEAD_LEN = 11;     // arrowhead length, px
+const HEAD_HALF = 6;     // half the arrowhead's width, px
 
 // Same shape as the slide's cubic-bezier(.65, 0, .35, 1), so the arrow keeps pace with the digits.
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
@@ -275,13 +278,31 @@ function renderArrow() {
   const dir = Math.sign(centre(a.to) - centre(a.from));
   const x1 = centre(a.from) + dir * ARC_GAP;
   const x2 = centre(a.to) - dir * ARC_GAP;
-  if (dir === 0 || (x2 - x1) * dir <= 0) return; // too short to draw yet
+  if (dir === 0 || (x2 - x1) * dir <= HEAD_LEN) return; // too short to draw yet
 
+  // Control points sit inward from the ends, so a long arrow is a gentle arch that lands
+  // at a slant, rather than a flat line that hooks straight down at the tip.
+  const dx = x2 - x1;
+  const c1x = x1 + dx * ARC_PULL;
+  const c2x = x2 - dx * ARC_PULL;
+
+  // Arrowhead: a triangle whose tip is the arrow's end, pointing along the curve's final direction.
+  const angle = Math.atan2(ARC_BASE_Y - ARC_TOP_Y, x2 - c2x);
+  const ux = Math.cos(angle);
+  const uy = Math.sin(angle);
+  const bx = x2 - ux * HEAD_LEN; // middle of the head's back edge
+  const by = ARC_BASE_Y - uy * HEAD_LEN;
+  const head = document.createElementNS(SVG_NS, 'path');
+  head.setAttribute('class', 'arrowhead');
+  head.setAttribute('d',
+    `M ${x2} ${ARC_BASE_Y} L ${bx - uy * HEAD_HALF} ${by + ux * HEAD_HALF} ` +
+    `L ${bx + uy * HEAD_HALF} ${by - ux * HEAD_HALF} Z`);
+
+  // The line stops at the back of the head so its round cap doesn't poke through the tip.
   const path = document.createElementNS(SVG_NS, 'path');
   path.setAttribute('class', 'arc');
-  path.setAttribute('d', `M ${x1} ${ARC_BASE_Y} C ${x1} ${ARC_TOP_Y}, ${x2} ${ARC_TOP_Y}, ${x2} ${ARC_BASE_Y}`);
-  path.setAttribute('marker-end', 'url(#arrowhead)');
-  arcsLayer.append(path);
+  path.setAttribute('d', `M ${x1} ${ARC_BASE_Y} C ${c1x} ${ARC_TOP_Y}, ${c2x} ${ARC_TOP_Y}, ${bx} ${by}`);
+  arcsLayer.append(path, head);
 
   if (a.label) {
     const text = document.createElementNS(SVG_NS, 'text');
