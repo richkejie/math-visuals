@@ -1,0 +1,270 @@
+// Multiplying and dividing by powers of 10.
+// The decimal point is fixed at x = 0 (the boundary between ones and tenths).
+// A digit in place p (value 10^p) sits in the column spanning
+// [-(p+1)·W, -p·W], so multiplying by 10^k slides every digit k columns left.
+// Numbers are kept as strings of digits to avoid floating-point error.
+
+const MAX_POWER = 6;
+const P_MAX = 11;   // hundred billions  (6 digits × 10^6)
+const P_MIN = -12;  // trillionths       (6 decimals ÷ 10^6)
+const SLIDE_MS = 1200;
+
+const PLACE_NAMES = new Map([
+  [11, ['hundred', 'billions']], [10, ['ten', 'billions']], [9, ['', 'billions']],
+  [8, ['hundred', 'millions']], [7, ['ten', 'millions']], [6, ['', 'millions']],
+  [5, ['hundred', 'thousands']], [4, ['ten', 'thousands']], [3, ['', 'thousands']],
+  [2, ['', 'hundreds']], [1, ['', 'tens']], [0, ['', 'ones']],
+  [-1, ['', 'tenths']], [-2, ['', 'hundredths']], [-3, ['', 'thousandths']],
+  [-4, ['ten-', 'thousandths']], [-5, ['hundred-', 'thousandths']], [-6, ['', 'millionths']],
+  [-7, ['ten-', 'millionths']], [-8, ['hundred-', 'millionths']], [-9, ['', 'billionths']],
+  [-10, ['ten-', 'billionths']], [-11, ['hundred-', 'billionths']], [-12, ['', 'trillionths']],
+]);
+
+const VALID = /^(\d{1,6}(\.\d{0,6})?|\.\d{1,6})$/;
+
+const $ = (id) => document.getElementById(id);
+const numInput = $('num');
+const opSeg = $('op');
+const powSeg = $('pow');
+const eqBtn = $('eq');
+const resetBtn = $('reset');
+const errorEl = $('error');
+const equationEl = $('equation');
+const stage = $('stage');
+const chart = $('chart');
+const cols = $('cols');
+const row = $('row');
+const fixed = $('fixed');
+const note = $('note');
+
+const state = {
+  op: 'mul',
+  power: 3,
+  number: null,   // { digits: [{d, p}], text }
+  range: [0, 0],  // [lowest place, highest place] that must be visible
+  timers: [],
+};
+
+// ---------- Helpers ----------
+
+const leftOf = (p) => `calc(var(--col-w) * ${-(p + 1)})`;
+
+function colWidth() {
+  return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--col-w')) || 72;
+}
+
+function withCommas(text) {
+  const [i, f] = text.split('.');
+  const grouped = i.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return f !== undefined ? `${grouped}.${f}` : grouped;
+}
+
+function parse(str) {
+  str = str.trim();
+  if (!VALID.test(str)) return null;
+  let [i = '', f = ''] = str.split('.');
+  i = i.replace(/^0+/, '') || '0';
+  const digits = [];
+  [...i].forEach((d, idx) => digits.push({ d, p: i.length - 1 - idx }));
+  [...f].forEach((d, idx) => digits.push({ d, p: -(idx + 1) }));
+  return { digits, text: f ? `${i}.${f}` : i };
+}
+
+// Build a normalized number string from digits at place values.
+function toText(digits) {
+  const byPlace = new Map(digits.map((x) => [x.p, x.d]));
+  const ps = digits.map((x) => x.p);
+  const hi = Math.max(0, ...ps);
+  const lo = Math.min(0, ...ps);
+  let i = '';
+  let f = '';
+  for (let p = hi; p >= 0; p--) i += byPlace.get(p) ?? '0';
+  for (let p = -1; p >= lo; p--) f += byPlace.get(p) ?? '0';
+  i = i.replace(/^0+/, '') || '0';
+  f = f.replace(/0+$/, '');
+  return f ? `${i}.${f}` : i;
+}
+
+function digitEl(d, p, extraClass) {
+  const el = document.createElement('span');
+  el.className = extraClass ? `digit ${extraClass}` : 'digit';
+  el.textContent = d;
+  el.dataset.p = p;
+  el.style.left = leftOf(p);
+  return el;
+}
+
+function later(ms, fn) {
+  state.timers.push(setTimeout(fn, ms));
+}
+
+function clearTimers() {
+  state.timers.forEach(clearTimeout);
+  state.timers = [];
+}
+
+// Scale the chart down if the digits would run past the edge of the stage.
+function fit(lo, hi) {
+  state.range = [lo, hi];
+  const W = colWidth();
+  const need = Math.max(hi + 1, -lo, 3) * W + W * 0.6;
+  const half = stage.clientWidth / 2;
+  const scale = Math.min(1, half / need);
+  chart.style.transform = `scale(${scale})`;
+}
+
+// ---------- Rendering ----------
+
+function buildColumns() {
+  for (let p = P_MAX; p >= P_MIN; p--) {
+    const col = document.createElement('div');
+    const group = p >= 0 ? Math.floor(p / 3) : Math.floor((-p - 1) / 3);
+    col.className = `col ${p >= 0 ? 'int' : 'frac'}${group % 2 ? ' alt' : ''}${p === 0 ? ' ones' : ''}`;
+    col.style.left = leftOf(p);
+    const [top, bottom] = PLACE_NAMES.get(p);
+    col.innerHTML = `<div class="col-label"><span>${top || '&nbsp;'}</span><span>${bottom}</span></div>`;
+    cols.append(col);
+  }
+}
+
+function buildPowerButtons() {
+  for (let n = 1; n <= MAX_POWER; n++) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.dataset.pow = n;
+    btn.setAttribute('aria-pressed', String(n === state.power));
+    btn.innerHTML = `${withCommas(String(10 ** n))}<small>10<sup>${n}</sup></small>`;
+    powSeg.append(btn);
+  }
+}
+
+function updateEquation(result) {
+  if (!state.number) {
+    equationEl.innerHTML = '';
+    return;
+  }
+  const sym = state.op === 'mul' ? '×' : '÷';
+  const answer = result === undefined
+    ? '<span class="pending">?</span>'
+    : `<span class="result">${withCommas(result)}</span>`;
+  equationEl.innerHTML =
+    `<span>${withCommas(state.number.text)}</span><span class="op">${sym}</span>` +
+    `<span>${withCommas(String(10 ** state.power))}</span><span class="op">=</span>${answer}`;
+}
+
+// Show the starting number with no animation.
+function renderStart() {
+  clearTimers();
+  row.style.transition = 'none';
+  row.style.transform = 'none';
+  row.replaceChildren();
+  fixed.replaceChildren();
+  note.classList.remove('show');
+  eqBtn.disabled = !state.number;
+  updateEquation();
+  if (!state.number) return;
+
+  state.number.digits.forEach(({ d, p }) => row.append(digitEl(d, p)));
+  const ps = state.number.digits.map((x) => x.p);
+  fit(Math.min(...ps), Math.max(...ps));
+}
+
+function play() {
+  if (!state.number) return;
+  renderStart();
+  void row.offsetWidth; // flush styles so the transition starts from the reset position
+
+  const n = state.power;
+  const k = state.op === 'mul' ? n : -n;
+  const start = state.number.digits;
+  const end = start.map(({ d, p }) => ({ d, p: p + k }));
+  const startPs = start.map((x) => x.p);
+  const endPs = end.map((x) => x.p);
+
+  // Keep both the start and end positions (and the ones place) in view.
+  fit(Math.min(0, ...startPs, ...endPs), Math.max(0, ...startPs, ...endPs));
+
+  eqBtn.disabled = true;
+  row.style.transition = `transform ${SLIDE_MS}ms cubic-bezier(.65, 0, .35, 1)`;
+  row.style.transform = `translateX(calc(var(--col-w) * ${-k}))`;
+
+  const sym = state.op === 'mul' ? '×' : '÷';
+  const places = n === 1 ? 'place' : 'places';
+  const dir = state.op === 'mul' ? 'left' : 'right';
+  note.textContent = `${sym} ${withCommas(String(10 ** n))} → every digit moves ${n} ${places} ${dir}`;
+  note.classList.add('show');
+
+  later(SLIDE_MS + 100, () => {
+    // Fill the empty places between the digits and the decimal point with zeros.
+    const minP = Math.min(...endPs);
+    const maxP = Math.max(...endPs);
+    const holes = [];
+    if (minP > 0) for (let p = minP - 1; p >= 0; p--) holes.push(p);
+    if (maxP < 0) for (let p = 0; p > maxP; p--) holes.push(p);
+
+    holes.forEach((p, i) => {
+      const el = digitEl('0', p, 'placeholder');
+      fixed.append(el);
+      later(i * 160 + 20, () => el.classList.add('show'));
+    });
+
+    const all = [...end, ...holes.map((p) => ({ d: '0', p }))];
+
+    later(holes.length * 160 + 600, () => {
+      // Fade out leading zeros (left of the first non-zero digit, above the ones place)
+      // and trailing zeros (right of the last non-zero digit, after the decimal point).
+      const nonZero = all.filter((x) => x.d !== '0').map((x) => x.p);
+      const top = nonZero.length ? Math.max(...nonZero) : 0;
+      const bottom = nonZero.length ? Math.min(...nonZero) : 0;
+      let faded = false;
+      [...row.children, ...fixed.children].forEach((el) => {
+        const p = Number(el.dataset.p) + (el.parentNode === row ? k : 0);
+        if (el.textContent === '0' && ((p > 0 && p > top) || (p < 0 && p < bottom))) {
+          el.classList.add('fade');
+          faded = true;
+        }
+      });
+
+      later(faded ? 600 : 0, () => {
+        updateEquation(toText(all));
+        eqBtn.disabled = false;
+      });
+    });
+  });
+}
+
+// ---------- Events ----------
+
+function readInput() {
+  state.number = parse(numInput.value);
+  const invalid = numInput.value.trim() !== '' && !state.number;
+  errorEl.hidden = !invalid;
+  numInput.setAttribute('aria-invalid', String(invalid));
+  renderStart();
+}
+
+numInput.addEventListener('input', readInput);
+
+opSeg.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  state.op = btn.dataset.op;
+  opSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  renderStart();
+});
+
+powSeg.addEventListener('click', (e) => {
+  const btn = e.target.closest('button');
+  if (!btn) return;
+  state.power = Number(btn.dataset.pow);
+  powSeg.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b === btn)));
+  renderStart();
+});
+
+eqBtn.addEventListener('click', play);
+resetBtn.addEventListener('click', renderStart);
+window.addEventListener('resize', () => fit(...state.range));
+
+buildColumns();
+buildPowerButtons();
+readInput();

@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Powers of 10</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../../index.html">← All tools</a>
+    <h1>Multiplying and dividing by powers of 10</h1>
+    <p class="lede">The decimal point stays in the middle. Watch the digits slide.</p>
+
+    <section class="controls">
+      <div class="field">
+        <label for="num">Number</label>
+        <input id="num" type="text" inputmode="decimal" autocomplete="off" value="3.2" maxlength="13">
+      </div>
+
+      <div class="field">
+        <span class="label">Operation</span>
+        <div class="seg" id="op">
+          <button type="button" data-op="mul" aria-pressed="true" aria-label="Multiply">×</button>
+          <button type="button" data-op="div" aria-pressed="false" aria-label="Divide">÷</button>
+        </div>
+      </div>
+
+      <div class="field">
+        <span class="label">By</span>
+        <div class="seg" id="pow"></div>
+      </div>
+
+      <div class="actions">
+        <button type="button" id="eq" class="equals" aria-label="Equals">=</button>
+        <button type="button" id="reset" class="ghost">Reset</button>
+      </div>
+    </section>
+
+    <p id="error" class="error" hidden>Enter a number with up to 6 digits before and 6 digits after the decimal point.</p>
+
+    <div class="equation" id="equation" aria-live="polite"></div>
+
+    <div class="stage" id="stage">
+      <div class="chart" id="chart">
+        <div id="cols"></div>
+        <div class="decimal-line"></div>
+        <div class="row" id="row"></div>
+        <div class="fixed" id="fixed"></div>
+        <div class="decimal-dot"></div>
+      </div>
+      <p class="shift-note" id="note"></p>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Math Visuals</title>
+  <link rel="stylesheet" href="shared/style.css">
+  <style>
+    .tools {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      display: block;
+      padding: 20px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      color: inherit;
+      text-decoration: none;
+      transition: border-color .15s, transform .15s;
+    }
+    a.card:hover { border-color: var(--accent); transform: translateY(-2px); }
+    .card .preview {
+      font: 600 1.6rem/1 ui-monospace, "SF Mono", Menlo, monospace;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+    .card h2 { font-size: 1.1rem; margin: 0 0 4px; }
+    .card p { margin: 0; color: var(--muted); font-size: .95rem; }
+    .card.soon { border-style: dashed; background: transparent; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>Math Visuals</h1>
+    <p class="lede">Interactive visuals for math topics. Pick a tool to start.</p>
+
+    <div class="tools">
+      <a class="card" href="tools/powers-of-10/index.html">
+        <div class="preview">3.2 → 3200</div>
+        <h2>Multiplying and dividing by powers of 10</h2>
+        <p>The decimal point stays put while the digits slide to their new place values.</p>
+      </a>
+      <div class="card soon">
+        <h2>More coming soon</h2>
+        <p>New tools will appear here.</p>
+      </div>
+    </div>
+  </main>
+</body>
+</html>
