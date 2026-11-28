@@ -13,6 +13,7 @@ Interactive visuals for math topics.
 ### Basic Geometry
 
 - [Formula for the area of a circle](https://richkejie.github.io/math-visuals/tools/area-of-circle/): cut a circle into slices and rearrange them into a rectangle.
+- [Equal angles and parallel lines](https://richkejie.github.io/math-visuals/tools/parallel-lines/): slide and turn angles to see the X, F and Z rules.
 
 ### Quadratics
 

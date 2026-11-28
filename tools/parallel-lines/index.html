@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Angles and Parallel Lines</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../../index.html">← All tools</a>
+    <h1>Equal angles and parallel lines</h1>
+
+    <section class="controls">
+      <div class="seg" id="rules" role="group" aria-label="Rule">
+        <button type="button" data-rule="opposite">Opposite (X)</button>
+        <button type="button" data-rule="corresponding">Corresponding (F)</button>
+        <button type="button" data-rule="alternate">Alternate (Z)</button>
+      </div>
+      <div class="seg" id="kinds" role="group" aria-label="Kind of alternate angles" hidden>
+        <button type="button" data-kind="interior">Interior</button>
+        <button type="button" data-kind="exterior">Exterior</button>
+      </div>
+      <div class="actions">
+        <button type="button" id="play" class="primary">Play</button>
+        <button type="button" id="reset" class="ghost">Reset</button>
+      </div>
+    </section>
+
+    <p class="hint">Click an angle to choose it. Drag the round handle to tilt the transversal.</p>
+
+    <div class="stage">
+      <svg id="svg" viewBox="0 0 640 420" role="group" aria-label="Two parallel lines crossed by a transversal">
+        <g id="lines"></g>
+        <path id="shape" class="shape"/>
+        <g id="spots"></g>
+        <g id="wedges"></g>
+        <g id="labels"></g>
+        <circle id="handle" class="handle" r="11" tabindex="0" role="slider" aria-label="Angle of the transversal"
+                aria-valuemin="35" aria-valuemax="145"/>
+      </svg>
+    </div>
+
+    <div class="caption" aria-live="polite">
+      <p id="caption"></p>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
