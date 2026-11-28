@@ -71,6 +71,16 @@ const LimitMath = (() => {
     floor: step(Math.floor), ceil: step(Math.ceil),
     sign: (a) => ({ v: Math.abs(a.v) <= a.e ? 0 : Math.sign(a.v), e: 0 }),
   };
+  // log_b(x), by change of base.
+  function logBase(b) {
+    const lnb = Math.log(b);
+    const value = b === 2 ? Math.log2 : b === 10 ? Math.log10 : (v) => Math.log(v) / lnb;
+    return (a) => {
+      const r = FUNCTIONS.ln(a);
+      return r.v !== r.v || r.e === Infinity ? r : ok(value(a.v), r.e / Math.abs(lnb) + U * Math.abs(r.v / lnb));
+    };
+  }
+
   const CONSTANTS = { pi: { v: Math.PI, e: U }, e: { v: Math.E, e: U } };
   const NAMES = [...Object.keys(FUNCTIONS), ...Object.keys(CONSTANTS), 'x'].sort((a, b) => b.length - a.length);
 
@@ -85,7 +95,7 @@ const LimitMath = (() => {
       const number = /^(\d+\.?\d*|\.\d+)/.exec(s);
       const name = NAMES.find((n) => s.startsWith(n));
       const text = number ? number[0] : name || s[0];
-      if (!number && !name && !'+-*/^()|'.includes(text)) {
+      if (!number && !name && !'+-*/^()|_'.includes(text)) {
         throw new Error(`I don't recognize "${/^[a-z]+/.exec(s)?.[0] || text}".`);
       }
       tokens.push({ type: number ? 'number' : name ? 'name' : text, text });
@@ -94,13 +104,13 @@ const LimitMath = (() => {
     return tokens;
   }
 
-  // Returns { run(x), usesX }, where x and the result are { v, e }.
+  // Returns { run(x), tree, usesX }, where x and the result are { v, e }. `tree` is what notation.js writes out.
   function parse(source) {
     const tokens = tokenize(source);
     let i = 0;
     let bars = 0; // open |…| at the current bracket level
     const peek = () => tokens[i]?.type;
-    const node = (run, ...parts) => ({ run, usesX: parts.some((p) => p.usesX) });
+    const node = (run, tree, ...parts) => ({ run, tree, usesX: parts.some((p) => p.usesX) });
     const need = (type) => {
       if (peek() !== type) throw new Error(`There's a missing "${type}".`);
       i++;
@@ -117,7 +127,7 @@ const LimitMath = (() => {
           const p = a.run(x);
           const q = b.run(x);
           return ok(p.v + s * q.v, p.e + q.e);
-        }, a, b);
+        }, { type: s === 1 ? '+' : '-', a: a.tree, b: b.tree }, a, b);
       }
       return left;
     }
@@ -132,7 +142,7 @@ const LimitMath = (() => {
           const p = a.run(x);
           const q = b.run(x);
           return over ? divide(p, q) : ok(p.v * q.v, Math.abs(p.v) * q.e + Math.abs(q.v) * p.e);
-        }, a, b);
+        }, { type: over ? '/' : '*', a: a.tree, b: b.tree }, a, b);
       }
       return left;
     }
@@ -141,14 +151,14 @@ const LimitMath = (() => {
       if (peek() !== '-') return powers();
       i++;
       const a = unary();
-      return node((x) => { const p = a.run(x); return { v: -p.v, e: p.e }; }, a);
+      return node((x) => { const p = a.run(x); return { v: -p.v, e: p.e }; }, { type: 'neg', a: a.tree }, a);
     }
     function powers() {
       const a = atom();
       if (peek() !== '^') return a;
       i++;
       const b = unary();
-      return node((x) => power(a.run(x), b.run(x), !b.usesX), a, b);
+      return node((x) => power(a.run(x), b.run(x), !b.usesX), { type: '^', a: a.tree, b: b.tree }, a, b);
     }
     function brackets() {
       const outer = bars;
@@ -158,6 +168,21 @@ const LimitMath = (() => {
       need(')');
       bars = outer;
       return a;
+    }
+    // The base after "log_": a number, e, pi, or a constant in brackets such as (1/2).
+    function logBaseValue() {
+      const start = i;
+      const t = tokens[i];
+      if (!t || !(t.type === 'number' || t.type === '(' || CONSTANTS[t.text])) {
+        throw new Error('Put a number after log_, like log_2(x).');
+      }
+      const base = atom();
+      if (base.usesX) throw new Error("The base of a log can't contain x.");
+      const value = base.run({ v: 0, e: 0 }).v;
+      if (!(value > 0 && Number.isFinite(value)) || value === 1) {
+        throw new Error("The base of a log has to be positive, and can't be 1.");
+      }
+      return { value, tree: base.tree, text: tokens.slice(start, i).map((k) => k.text).join('') };
     }
     function atom() {
       const t = tokens[i];
@@ -169,26 +194,38 @@ const LimitMath = (() => {
         const a = sum();
         need('|');
         bars--;
-        return node((x) => FUNCTIONS.abs(a.run(x)), a);
+        return node((x) => FUNCTIONS.abs(a.run(x)), { type: 'call', name: 'abs', a: a.tree, n: 1 }, a);
       }
       i++;
       if (t.type === 'number') {
         const v = Number(t.text);
-        return node(() => ({ v, e: Number.isInteger(v * 2 ** 20) ? 0 : U * v }));
+        return node(() => ({ v, e: Number.isInteger(v * 2 ** 20) ? 0 : U * v }), { type: 'number', text: t.text });
       }
-      if (t.text === 'x') return { run: (x) => x, usesX: true };
-      if (CONSTANTS[t.text]) return node(() => CONSTANTS[t.text]);
+      if (t.text === 'x') return { run: (x) => x, tree: { type: 'x' }, usesX: true };
+      if (CONSTANTS[t.text]) return node(() => CONSTANTS[t.text], { type: 'constant', name: t.text });
       if (FUNCTIONS[t.text]) {
+        let fn = FUNCTIONS[t.text];
+        let label = t.text;
         let n = 1;
+        let baseTree = null;
+        if (t.text === 'log' && peek() === '_') { // log_2(x)
+          i++;
+          const base = logBaseValue();
+          fn = logBase(base.value);
+          baseTree = base.tree;
+          label += `_${base.text}`;
+        } else if (t.text === 'log' && peek() === 'number') {
+          throw new Error(`For log base ${tokens[i].text}, type log_${tokens[i].text}(x).`);
+        }
         if (peek() === '^') { // sin^2(x)
           i++;
           if (peek() !== 'number') throw new Error(`Write inverse functions as arc${t.text}(x).`);
           n = Number(tokens[i++].text);
         }
-        if (peek() !== '(') throw new Error(`Put brackets after ${t.text}, like ${t.text}(x).`);
+        if (peek() !== '(') throw new Error(`Put brackets after ${label}, like ${label}(x).`);
         const a = brackets();
-        const fn = FUNCTIONS[t.text];
-        return node((x) => (n === 1 ? fn(a.run(x)) : power(fn(a.run(x)), { v: n, e: 0 }, true)), a);
+        return node((x) => (n === 1 ? fn(a.run(x)) : power(fn(a.run(x)), { v: n, e: 0 }, true)),
+          { type: 'call', name: t.text, a: a.tree, n, base: baseTree }, a);
       }
       throw new Error(`There's an unexpected "${t.text}".`);
     }

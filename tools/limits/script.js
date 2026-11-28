@@ -15,7 +15,7 @@ const pointInput = $('point');
 const fnInput = $('fn');
 const goBtn = $('go');
 const story = $('story');
-const result = $('result');
+const notation = $('notation');
 const { nice } = LimitMath;
 
 // problem: the parsed limit and its answer. view: the part of the plane on screen.
@@ -328,15 +328,18 @@ function explain() {
   return `${dne}On the horizontal bars, ${going(left, 'left', L)}, while ${going(right, 'right', R)}. They never close in on one number.`;
 }
 
+// The limit in proper notation, with its answer once the bars have closed in.
+function showNotation(withAnswer) {
+  const { answer, pointTree, fnTree } = state.problem;
+  const value = withAnswer && answer.type === 'exists' ? nice(answer.value) : null;
+  notation.innerHTML = LimitNotation.limit(pointTree, fnTree, value);
+  if (withAnswer && !value) notation.innerHTML += span('none', answer.type === 'unsure' ? "can't tell" : 'does not exist');
+  notation.hidden = false;
+  notation.scrollLeft = withAnswer ? notation.scrollWidth : 0; // keep the answer in sight
+}
+
 function showResult() {
-  const { answer } = state.problem;
-  result.classList.toggle('none', answer.type !== 'exists');
-  if (answer.type === 'exists') {
-    const n = nice(answer.value);
-    result.textContent = `${n.exact ? '=' : '≈'} ${n.text}`;
-  } else {
-    result.textContent = answer.type === 'unsure' ? "can't tell" : 'does not exist';
-  }
+  showNotation(true);
   story.innerHTML = explain();
 }
 
@@ -354,7 +357,8 @@ function reset() {
   clearBars();
   ['grid', 'dots'].forEach((id) => $(id).replaceChildren());
   $('curve').setAttribute('d', '');
-  result.textContent = '';
+  notation.replaceChildren();
+  notation.hidden = true;
   story.textContent = 'Enter a limit, then press → to see the bars close in on it.';
   state.problem = null;
 
@@ -390,7 +394,7 @@ function play() {
   const { c, parsed } = entered;
   const f = LimitMath.makeFunction(parsed, c);
   const pointText = pointInput.value.trim().replace('-', '−').replace(/pi/gi, 'π');
-  const problem = { f, c, pointText, answer: LimitMath.findLimit(f, c) };
+  const problem = { f, c, pointText, answer: LimitMath.findLimit(f, c), fnTree: parsed.tree, pointTree: LimitMath.parse(pointInput.value).tree };
   problem.d0 = startDistance(problem);
   state.problem = problem;
   state.view = chooseView(problem);
@@ -399,6 +403,7 @@ function play() {
   drawGrid();
   drawCurve();
   goBtn.disabled = true;
+  showNotation(false);
   story.innerHTML = `Here is the graph. What happens to <i>y</i> as <i>x</i> gets close to ${pointText}?`;
   if ($('view').getBoundingClientRect().bottom > window.innerHeight) $('view').scrollIntoView({ block: 'start' });
 
