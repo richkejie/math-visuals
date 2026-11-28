@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vertex Form</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../../index.html">← All tools</a>
+    <h1>Vertex form of a Quadratic, <span class="math"><i>y</i> = <i>a</i>(<i>x</i> − <i>h</i>)<sup>2</sup> + <i>k</i></span></h1>
+
+    <div class="controls">
+      <div class="equation math">
+        <span><i>y</i> =</span>
+        <label><input id="a" value="-2" maxlength="8" autocomplete="off" aria-label="a"><small>a</small></label>
+        <span>(<i>x</i> −</span>
+        <label><input id="h" value="3" maxlength="8" autocomplete="off" aria-label="h"><small>h</small></label>
+        <span>)<sup>2</sup> +</span>
+        <label><input id="k" value="4" maxlength="8" autocomplete="off" aria-label="k"><small>k</small></label>
+      </div>
+      <div class="actions">
+        <button type="button" id="go" class="go" aria-label="Transform the parabola">→</button>
+        <button type="button" id="reset" class="ghost">Reset</button>
+      </div>
+    </div>
+
+    <p id="error" class="error" role="alert" hidden></p>
+    <p id="simplified" class="simplified">Simplified: <span id="simplified-eq" class="math"></span></p>
+
+    <div class="layout">
+      <section class="side">
+        <h2>Transformations of <span class="math"><i>y</i> = <i>x</i><sup>2</sup></span></h2>
+        <p id="hint" class="hint">Press → to see how the parabola changes.</p>
+        <ol id="steps" class="steps" aria-live="polite"></ol>
+      </section>
+
+      <section class="graph-side">
+        <div class="toggles" role="group" aria-label="Show on the graph">
+          <span>Show:</span>
+          <label><input type="checkbox" data-layer="vertex" checked> Vertex</label>
+          <label><input type="checkbox" data-layer="axis" checked> Axis of symmetry</label>
+          <label><input type="checkbox" data-layer="points" checked> Tracked points</label>
+          <label><input type="checkbox" data-layer="moves" checked> Point movement</label>
+        </div>
+        <p class="legend"><span class="dash" aria-hidden="true"></span>Before this step: <span id="previous-eq" class="math"></span></p>
+        <div class="graph">
+          <svg id="svg" viewBox="0 0 840 720" role="img" aria-label="Graph of the parabola and, dashed, how it looked before the current step">
+            <g id="grid"></g>
+            <path id="previous" class="previous"/>
+            <g id="axis">
+              <line id="axis-line" class="axis-sym" y1="0" y2="720"/>
+              <text id="axis-label" class="label axis-label" y="24"></text>
+            </g>
+            <g id="moves"></g>
+            <path id="curve" class="curve"/>
+            <g id="points"><g id="start-points"></g><g id="moving-points"></g></g>
+            <g id="vertex">
+              <circle id="vertex-dot" class="vertex" r="7"/>
+              <text id="vertex-label" class="label vertex-label"></text>
+            </g>
+          </svg>
+        </div>
+      </section>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
