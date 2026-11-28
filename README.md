@@ -1,0 +1,33 @@
+# Math Visuals
+
+Interactive visuals for math topics.
+
+**Website: [richkejie.github.io/math-visuals](https://richkejie.github.io/math-visuals/)**
+
+## Tools
+
+### Arithmetic
+
+- [Multiplying and dividing by powers of 10](https://richkejie.github.io/math-visuals/tools/powers-of-10/): visualize how the digits or the decimal point move.
+
+### Basic Geometry
+
+- [Formula for the area of a circle](https://richkejie.github.io/math-visuals/tools/area-of-circle/): cut a circle into slices and rearrange them into a rectangle.
+
+### Quadratics
+
+- [Vertex form of a quadratic](https://richkejie.github.io/math-visuals/tools/vertex-form/): watch y = x² transform into a new parabola, one step at a time.
+
+### Calculus
+
+- [Limits](https://richkejie.github.io/math-visuals/tools/limits/): slide bars in toward a point to see a limit, or why there isn't one.
+
+## Running it locally
+
+It's plain HTML, CSS and JavaScript, with nothing to build. From the project folder:
+
+```bash
+python3 -m http.server 8123
+```
+
+Then open <http://localhost:8123>.
