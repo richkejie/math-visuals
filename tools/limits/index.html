@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Limits</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../../index.html">← All tools</a>
+    <h1>Limits</h1>
+
+    <div class="controls">
+      <div class="equation math">
+        <div class="lim">
+          <span>lim</span>
+          <span class="under"><i>x</i> → <input id="point" value="2" maxlength="12" autocomplete="off" spellcheck="false" aria-label="Number x approaches"></span>
+        </div>
+        <input id="fn" value="(x^2 - 4)/(x - 2)" maxlength="80" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Function of x">
+        <span id="result" class="result" aria-live="polite"></span>
+      </div>
+      <div class="actions">
+        <button type="button" id="go" class="go" aria-label="Find the limit">→</button>
+        <button type="button" id="reset" class="ghost">Reset</button>
+      </div>
+    </div>
+
+    <div class="examples" id="examples">
+      <span>Try:</span>
+      <button type="button" data-point="2" data-fn="(x^2 - 4)/(x - 2)">Hole</button>
+      <button type="button" data-point="0" data-fn="sin(x)/x">sin(x)/x</button>
+      <button type="button" data-point="0" data-fn="|x|/x">Jump</button>
+      <button type="button" data-point="0" data-fn="1/x^2">Unbounded</button>
+      <button type="button" data-point="0" data-fn="1/x">Opposite ways</button>
+      <button type="button" data-point="0" data-fn="sin(1/x)">Oscillating</button>
+      <button type="button" data-point="0" data-fn="sqrt(x)">One side only</button>
+    </div>
+
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <div id="view">
+      <p id="story" class="story" aria-live="polite"></p>
+      <div class="graph">
+        <svg id="svg" viewBox="0 0 900 480" role="img" aria-label="Graph of the function with bars closing in on the limit">
+          <defs><clipPath id="clip"><rect width="900" height="480"/></clipPath></defs>
+          <g clip-path="url(#clip)">
+            <g id="grid"></g>
+            <g id="band"></g>
+            <path id="curve" class="curve"/>
+            <g id="bars"></g>
+            <g id="dots"></g>
+            <g id="labels"></g>
+          </g>
+        </svg>
+      </div>
+    </div>
+  </main>
+  <script src="math.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>

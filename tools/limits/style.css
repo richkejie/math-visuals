@@ -1,0 +1,75 @@
+:root { --left: #0f766e; --right: #c2410c; --answer: #15803d; --none: #be123c; --grid: #ecebe5; }
+@media (prefers-color-scheme: dark) {
+  :root { --left: #2dd4bf; --right: #fb923c; --answer: #4ade80; --none: #fb7185; --grid: #2c2d32; }
+}
+
+.math { font-family: "Times New Roman", Georgia, serif; }
+.back { display: inline-block; margin-bottom: 16px; text-decoration: none; font-size: .95rem; }
+h1 { margin-bottom: 16px; }
+
+/* ---------- Inputs ---------- */
+
+.controls { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 24px; }
+.equation { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; font-size: 1.8rem; line-height: 48px; }
+.lim { display: flex; flex-direction: column; align-items: center; }
+.under { font-size: 1.15rem; line-height: 34px; white-space: nowrap; }
+.equation input {
+  font: inherit; color: var(--text); background: var(--surface);
+  border: 1px solid var(--border); border-radius: 10px;
+}
+#point { width: 4em; height: 34px; text-align: center; }
+#fn { width: 10em; max-width: 100%; height: 48px; padding: 0 10px; font-size: 1.5rem; }
+.equation input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.equation input[aria-invalid="true"] { border-color: var(--warn); }
+.result { font-weight: 700; color: var(--answer); white-space: nowrap; }
+.result.none { color: var(--none); font: 700 1.1rem/48px system-ui, sans-serif; }
+
+.actions { display: flex; gap: 10px; }
+.go { width: 64px; height: 48px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-size: 1.6rem; font-weight: 700; }
+.go:disabled { opacity: .45; cursor: default; }
+.ghost { height: 48px; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; background: transparent; }
+.ghost:hover { border-color: var(--accent); }
+
+.examples { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 10px 0; font-size: .9rem; color: var(--muted); }
+.examples button { padding: 3px 11px; border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text); }
+.examples button:hover { border-color: var(--accent); }
+.error { color: var(--warn); margin: 8px 0; }
+
+/* ---------- Graph ---------- */
+
+.story { min-height: 4.5em; margin: 0 0 8px; }
+.story .l { color: var(--left); font-weight: 600; }
+.story .r { color: var(--right); font-weight: 600; }
+.story .answer { color: var(--answer); }
+.story .none { color: var(--none); }
+
+.graph { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+#svg { display: block; width: 100%; height: auto; }
+.grid-line { stroke: var(--grid); }
+.main-axis { stroke: var(--muted); stroke-width: 1.5; }
+.tick { fill: var(--muted); font: 14px system-ui, sans-serif; }
+.curve { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linejoin: round; }
+.target { stroke: var(--muted); stroke-width: 1.5; stroke-dasharray: 4 5; }
+.bar { stroke-width: 3; }
+.bar.l { stroke: var(--left); }
+.bar.r { stroke: var(--right); }
+.bar.nothing { stroke-dasharray: 8 7; opacity: .5; }
+.meet.l, .text.l { fill: var(--left); }
+.meet.r, .text.r { fill: var(--right); }
+.text { font: 600 18px system-ui, sans-serif; paint-order: stroke; stroke: var(--surface); stroke-width: 5; }
+.text.answer { fill: var(--answer); font-size: 26px; }
+.text.none { fill: var(--none); }
+.answer-line { stroke: var(--answer); stroke-width: 3; }
+.between { fill: var(--accent); opacity: .12; }
+.between.none { fill: var(--none); opacity: .14; }
+.gap { stroke: var(--none); stroke-width: 3; }
+.hole { fill: var(--surface); stroke: var(--accent); stroke-width: 3; }
+.point { fill: var(--accent); }
+
+@media (max-width: 800px) { .text { font-size: 21px; } .tick { font-size: 17px; } }
+@media (max-width: 480px) {
+  .text { font-size: 34px; } .text.answer { font-size: 44px; } .tick { font-size: 28px; }
+  .tick.minor { display: none; }
+  #fn { font-size: 1.25rem; width: 9.5em; }
+  .story { min-height: 7.5em; }
+}
