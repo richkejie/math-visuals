@@ -44,9 +44,12 @@ function makeValue(n, text) {
 const ZERO = makeValue(0, '0');
 const ONE = makeValue(1, '1');
 
-// Accepts 2, -0.5, .5 and 1/2. Returns { value } or { error }.
+// Accepts 2, -0.5, .5 and 1/2, an empty box (a is 1, h and k are 0), and just - for a.
+// Returns { value } or { error }.
 function parse(raw, name) {
-  const str = raw.trim().replace('−', '-').replace(/\s*\/\s*/, '/');
+  if (!raw.trim()) return { value: name === 'a' ? ONE : ZERO }; // the defaults for empty boxes
+  let str = raw.trim().replace('−', '-').replace(/\s*\/\s*/, '/');
+  if (name === 'a' && str === '-') str = '-1'; // as in y = -(x - h)^2 + k
   const match = /^([+-]?)(?:(\d+)\/(\d+)|(\d+\.?\d{0,3}|\.\d{1,3}))$/.exec(str);
   if (!match) return { error: `${name} must be a number like 2, -0.5 or 1/2 (up to 3 decimal places).` };
   const [, sign, top, bottom, decimal] = match;
