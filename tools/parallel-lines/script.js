@@ -192,8 +192,6 @@ function draw() {
   if (text !== shown) $('caption').innerHTML = text;
   shown = text;
   document.querySelectorAll('#rules button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.rule === state.rule)));
-  document.querySelectorAll('#kinds button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.kind === kind())));
-  $('kinds').hidden = state.rule !== 'alternate';
   $('play').textContent = state.playing ? 'Pause' : state.step === rules[state.rule].length ? 'Replay' : 'Play';
 }
 
@@ -266,15 +264,6 @@ $('rules').addEventListener('click', (e) => {
   const btn = e.target.closest('button');
   if (!btn) return;
   state.rule = btn.dataset.rule;
-  reset();
-});
-
-// Interior and exterior swap the chosen angle for the one next to it on the transversal's
-// same side, at the same vertex.
-$('kinds').addEventListener('click', (e) => {
-  const btn = e.target.closest('button');
-  if (!btn || btn.dataset.kind === kind()) return;
-  state.quad = 3 - state.quad;
   reset();
 });
 

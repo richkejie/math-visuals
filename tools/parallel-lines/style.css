@@ -8,7 +8,6 @@ h1 { margin-bottom: 20px; }
 
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); overflow: hidden; }
-.seg[hidden] { display: none; }
 .seg button { height: 44px; padding: 0 14px; border: 0; background: transparent; }
 .seg button + button { border-left: 1px solid var(--border); }
 .seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
