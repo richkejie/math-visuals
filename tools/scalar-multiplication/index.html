@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scalar Multiplication</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../../index.html">← All tools</a>
+    <h1>Scalar multiplication</h1>
+
+    <section class="controls">
+      <div class="k-pick">
+        <label for="k" class="k-label"><i>k</i> =</label>
+        <input id="k" value="2" placeholder="1" maxlength="10" inputmode="text" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="actions">
+        <button type="button" id="play" class="primary">Play</button>
+        <button type="button" id="reset" class="ghost">Reset</button>
+      </div>
+    </section>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <div class="stage">
+      <svg id="svg" viewBox="0 0 720 440" role="img" aria-label="A vector and a scalar multiple of it">
+        <g id="grid"></g>
+        <g id="drawing"></g>
+        <g id="handles"></g>
+      </svg>
+    </div>
+    <p class="hint" id="hint"></p>
+
+    <div class="caption" aria-live="polite">
+      <p id="caption"></p>
+      <p id="values" class="values"></p>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

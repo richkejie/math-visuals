@@ -27,6 +27,7 @@ Interactive visuals for math topics.
 
 - [Vector addition](https://richkejie.github.io/math-visuals/tools/vector-addition/): add or subtract two vectors with the triangle law, or add them with the parallelogram law.
 - [Bearings](https://richkejie.github.io/math-visuals/tools/bearings/): turn from north to see what true and compass bearings mean.
+- [Scalar multiplication](https://richkejie.github.io/math-visuals/tools/scalar-multiplication/): multiply a vector by k to stretch it, shrink it or turn it around.
 
 ## Running it locally
 
