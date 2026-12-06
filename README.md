@@ -14,6 +14,7 @@ Interactive visuals for math topics.
 
 - [Formula for the area of a circle](https://richkejie.github.io/math-visuals/tools/area-of-circle/): cut a circle into slices and rearrange them into a rectangle.
 - [Equal angles and parallel lines](https://richkejie.github.io/math-visuals/tools/parallel-lines/): slide and turn angles to see the X, F and Z rules.
+- [Sum of interior angles](https://richkejie.github.io/math-visuals/tools/interior-angles/): cut a polygon into triangles to add up its interior angles.
 
 ### Quadratics
 

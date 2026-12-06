@@ -1,0 +1,78 @@
+:root {
+  --edge: #1d1d1f; --angle: #b9b7ae;
+  --t0: #d6336c; --t1: #1c9ad6; --t2: #e8a317; --t3: #2f9e44; --t4: #7c5cd6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --edge: #ececef; --angle: #5a5b62;
+    --t0: #f06595; --t1: #4fc3f7; --t2: #fcc419; --t3: #51cf66; --t4: #9775fa;
+  }
+}
+
+.back { display: inline-block; margin-bottom: 16px; text-decoration: none; font-size: .95rem; }
+h1 { margin-bottom: 20px; }
+.var { font: italic 1.15em "Times New Roman", Georgia, serif; }
+
+/* ---------- Controls ---------- */
+
+.controls { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; }
+.entry { display: flex; align-items: center; gap: 8px; }
+.entry label { white-space: nowrap; }
+.entry input {
+  width: 2.6em; height: 48px; padding: 0 6px; text-align: center;
+  font: 600 1.5rem ui-monospace, "SF Mono", Menlo, monospace; color: var(--text);
+  background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+}
+.entry input:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.entry input[aria-invalid="true"] { border-color: var(--warn); }
+.step { width: 40px; height: 48px; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); font-size: 1.3rem; }
+.step:hover:not(:disabled) { border-color: var(--accent); }
+.step:disabled { opacity: .4; cursor: default; }
+
+.seg { display: inline-flex; border: 1px solid var(--border); border-radius: 10px; background: var(--surface); overflow: hidden; }
+.seg button { height: 48px; padding: 0 16px; border: 0; background: transparent; }
+.seg button + button { border-left: 1px solid var(--border); }
+.seg button[aria-pressed="true"] { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.seg button:focus-visible { outline: 2px solid var(--accent); outline-offset: -3px; }
+
+.actions { display: flex; gap: 10px; }
+.primary { height: 48px; min-width: 92px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--accent); color: var(--accent-text); font-weight: 700; }
+.primary:disabled { opacity: .45; cursor: default; }
+.ghost { height: 48px; padding: 0 16px; border: 1px solid var(--border); border-radius: 10px; background: transparent; }
+.ghost:hover { border-color: var(--accent); }
+.error { color: var(--warn); margin: 8px 0 0; }
+
+/* ---------- Drawing ---------- */
+
+.layout { display: grid; grid-template-columns: minmax(0, 520px) minmax(0, 1fr); gap: 24px; align-items: start; margin-top: 18px; }
+.stage { max-width: 520px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+#svg { display: block; width: 100%; height: auto; }
+
+.edge { fill: none; stroke: var(--edge); stroke-width: 3; stroke-linejoin: round; }
+.diagonal { stroke: var(--edge); stroke-width: 2; stroke-dasharray: 8 6; }
+.angle { fill: var(--angle); fill-opacity: .45; }
+.tri { fill-opacity: .16; }
+.wedge { fill-opacity: .8; }
+.tri-num { font: 700 22px system-ui, sans-serif; text-anchor: middle; dominant-baseline: central; paint-order: stroke; stroke: var(--surface); stroke-width: 5; }
+.vertex { font: italic 600 24px "Times New Roman", Georgia, serif; fill: var(--text); text-anchor: middle; dominant-baseline: central; }
+.c0 { fill: var(--t0); } .c1 { fill: var(--t1); } .c2 { fill: var(--t2); } .c3 { fill: var(--t3); } .c4 { fill: var(--t4); }
+
+/* ---------- Text ---------- */
+
+.caption { margin: 0 0 14px; font-size: 1.1rem; min-height: 4.5em; }
+.sums { margin: 0 0 14px; font: 600 1.15rem ui-monospace, "SF Mono", Menlo, monospace; line-height: 1.7; min-height: 3.4em; }
+.sums p { margin: 0; }
+.sums .total { font-size: 1.35rem; color: var(--accent); }
+.sums .c0 { color: var(--t0); } .sums .c1 { color: var(--t1); } .sums .c2 { color: var(--t2); } .sums .c3 { color: var(--t3); } .sums .c4 { color: var(--t4); }
+.hint { color: var(--muted); font-size: .9rem; margin: 0; }
+
+@media (max-width: 760px) {
+  .layout { grid-template-columns: 1fr; }
+  .caption { min-height: 3em; }
+}
+@media (max-width: 480px) {
+  .seg { display: flex; width: 100%; }
+  .seg button { flex: 1; }
+  .tri-num { font-size: 28px; }
+  .vertex { font-size: 30px; }
+}
