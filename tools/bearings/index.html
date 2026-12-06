@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bearings</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../../index.html">← All tools</a>
+    <h1>Bearings</h1>
+
+    <div class="seg" id="modes" role="group" aria-label="Kind of bearing">
+      <button type="button" data-mode="true">True bearing <span class="eg">060°</span></button>
+      <button type="button" data-mode="compass">Compass bearing <span class="eg">N30°E</span></button>
+    </div>
+
+    <section class="controls">
+      <div class="entry" id="true-entry">
+        <label for="deg">Bearing</label>
+        <input id="deg" value="060" maxlength="6" inputmode="decimal" autocomplete="off"><span class="unit">°</span>
+      </div>
+      <div class="entry" id="compass-entry" hidden>
+        <div class="seg small" id="from" role="group" aria-label="Start facing">
+          <button type="button" data-v="N">N</button>
+          <button type="button" data-v="S">S</button>
+          <button type="button" data-v="E">E</button>
+          <button type="button" data-v="W">W</button>
+        </div>
+        <input id="cdeg" value="30" maxlength="5" inputmode="decimal" autocomplete="off" aria-label="Angle"><span class="unit">°</span>
+        <div class="seg small" id="toward" role="group" aria-label="Turn toward">
+          <button type="button" data-v="E">E</button>
+          <button type="button" data-v="W">W</button>
+        </div>
+      </div>
+      <div class="actions">
+        <button type="button" id="go" class="go" aria-label="Show the bearing">→</button>
+        <button type="button" id="reset" class="ghost">Reset</button>
+      </div>
+    </section>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <div class="layout">
+      <div class="stage">
+        <svg id="svg" viewBox="0 0 500 500" role="img" aria-label="Compass showing the bearing">
+          <g id="rose"></g>
+          <g id="arcs"></g>
+          <g id="pointer"></g>
+          <circle id="handle" class="handle" r="11" tabindex="0" role="slider" aria-label="Direction"/>
+        </svg>
+      </div>
+      <div class="side" aria-live="polite">
+        <p id="caption" class="caption"></p>
+        <p id="result" class="result"></p>
+        <p class="hint">You can also drag the round handle to point anywhere.</p>
+      </div>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>
