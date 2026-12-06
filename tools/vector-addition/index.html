@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vector Addition</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../../index.html">← All tools</a>
+    <h1>Vector addition</h1>
+
+    <section class="controls">
+      <div class="seg" id="laws" role="group" aria-label="Law">
+        <button type="button" data-law="triangle">Triangle law</button>
+        <button type="button" data-law="parallelogram">Parallelogram law</button>
+      </div>
+      <div class="seg" id="ops" role="group" aria-label="Operation">
+        <button type="button" data-op="add" class="math"><i>a</i> + <i>b</i></button>
+        <button type="button" data-op="subtract" class="math"><i>a</i> − <i>b</i></button>
+      </div>
+      <div class="actions">
+        <button type="button" id="play" class="primary">Play</button>
+        <button type="button" id="reset" class="ghost">Reset</button>
+      </div>
+    </section>
+
+    <ol class="stages" id="stages" aria-label="Steps"></ol>
+
+    <div class="stage">
+      <svg id="svg" viewBox="0 0 720 440" role="img" aria-label="Two vectors and their sum">
+        <g id="grid"></g>
+        <g id="drawing"></g>
+        <g id="handles"></g>
+      </svg>
+    </div>
+    <p class="hint" id="hint"></p>
+
+    <div class="caption" aria-live="polite">
+      <p id="caption"></p>
+      <p id="values" class="values"></p>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

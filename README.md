@@ -23,6 +23,10 @@ Interactive visuals for math topics.
 
 - [Limits](https://richkejie.github.io/math-visuals/tools/limits/): slide bars in toward a point to see a limit, or why there isn't one.
 
+### Vectors
+
+- [Vector addition](https://richkejie.github.io/math-visuals/tools/vector-addition/): add or subtract two vectors with the triangle law, or add them with the parallelogram law.
+
 ## Running it locally
 
 It's plain HTML, CSS and JavaScript, with nothing to build. From the project folder:
