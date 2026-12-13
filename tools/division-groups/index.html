@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Division (groups)</title>
+  <link rel="stylesheet" href="../../shared/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="page">
+    <a class="back" href="../../index.html">← All tools</a>
+    <h1>Division (groups)</h1>
+
+    <section class="controls">
+      <div class="entry">
+        <label for="sum">Division</label>
+        <input id="sum" value="30 ÷ 10" placeholder="30 ÷ 10" autocomplete="off" spellcheck="false">
+      </div>
+      <div class="seg" id="modes" role="group" aria-label="How to divide">
+        <button type="button" data-mode="size" id="mode-size">Into groups of 10</button>
+        <button type="button" data-mode="count" id="mode-count">Into 10 groups</button>
+      </div>
+      <div class="actions">
+        <button type="button" id="go" class="go" aria-label="Divide">→</button>
+        <button type="button" id="reset" class="ghost">Reset</button>
+      </div>
+    </section>
+    <p id="error" class="error" role="alert" hidden></p>
+
+    <div class="stage">
+      <svg id="svg" viewBox="0 0 720 460" role="img" aria-label="Counters shared into groups">
+        <g id="boxes"></g>
+        <g id="counters"></g>
+        <g id="labels"></g>
+      </svg>
+    </div>
+
+    <div class="side" aria-live="polite">
+      <p id="caption" class="caption"></p>
+      <p id="result" class="result"></p>
+      <p id="check" class="check"></p>
+    </div>
+  </main>
+  <script src="script.js"></script>
+</body>
+</html>

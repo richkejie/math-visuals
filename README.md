@@ -9,6 +9,7 @@ Interactive visuals for math topics.
 ### Arithmetic
 
 - [Multiplying and dividing by powers of 10](https://richkejie.github.io/math-visuals/tools/powers-of-10/): visualize how the digits or the decimal point move.
+- [Division (groups)](https://richkejie.github.io/math-visuals/tools/division-groups/): share counters into groups of a size, or into a number of groups.
 
 ### Basic Geometry
 
